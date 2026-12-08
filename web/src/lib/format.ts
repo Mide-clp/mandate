@@ -83,7 +83,7 @@ export const when = (iso: string | Date | null | undefined, now = new Date()) =>
   return isToday(t, now) ? hhmm(t) : day(t) + ', ' + hhmm(t);
 };
 
-/** A figure rounded to 3 significant figures, for "about" (review 1, row 81): 156,148 is 156,000. */
+/** A figure rounded to 3 significant figures, for "about": 156,148 is 156,000. */
 export const sig3 = (n: number) => {
   if (n === 0) return 0;
   const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(n))) - 2));

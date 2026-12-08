@@ -10,7 +10,7 @@ export const ceiling = (l: Line) => l.op === 'lte' || l.op === 'lt' || l.op === 
 export const bad = (l: Line, v: number) => (l.op === 'eq' ? v !== l.threshold : ceiling(l) ? (l.op === 'lt' ? v >= l.threshold : v > l.threshold) : l.op === 'gt' ? v <= l.threshold : v < l.threshold);
 export const reading = (l: Line) => l.reading?.value ?? null;
 
-/** A figure in the rule's unit (review 1, finding 9): a reading against a percent limit always has one decimal
+/** A figure in the rule's unit: a reading against a percent limit always has one decimal
  *  ("52.0%"), a limit or a scale tick may be whole ("40%"); months and days are spelled out; a count of none reads
  *  "None found" as a reading and "None allowed" as a limit. `as` says which the figure is. A scale tick drops the
  *  unit word (the end tick carries it: 0, 9, 18 months). */
@@ -59,7 +59,7 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
 }
 
 /** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
- *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). Given the
+ *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise. Given the
  *  reading and the limit, one that prints the same as its limit reads "Right at your limit: 40.0%, and your limit is 40%". */
 export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now?: number, limit?: number) {
   // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare"

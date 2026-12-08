@@ -1,4 +1,4 @@
-// S16 "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and never changes
+// "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and never changes
 // anything on it. Mandate holds no key, and no private key is asked for or handled here.
 import { api, send, teamPath } from '$lib/api';
 

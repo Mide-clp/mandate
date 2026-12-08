@@ -1,4 +1,4 @@
-// Shapes of the core's replies that the shell and the front door read (docs/API.md). Screens of later slices add
+// Shapes of the core's replies that the shell and the front door read. Other screens add
 // their own; fields the design reads that the API does not have yet are listed in the design notes.
 
 export type Mode = {

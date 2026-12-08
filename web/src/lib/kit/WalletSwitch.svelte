@@ -1,4 +1,4 @@
-<!-- The wallet switcher at the right of the top bar, on desk and phone (HANDOFF 15). It says whose coins the places
+<!-- The wallet switcher at the right of the top bar, on desk and phone. It says whose coins the places
      show and opens any other. Signed in, the menu lists Your wallet, the wallets checked (newest first, with value,
      how many coins need the person and when), the Squads teams the wallet is a member of, a field to check another
      wallet, and Sign out. Signed out, the wallets checked in this browser, the field, and Sign in. The menu shows only
@@ -346,7 +346,7 @@
   .sw .w, .sw .mono { white-space: nowrap; }
   .sw .mono { font-size: 13px; }
   .sw .gl, .sw .cv { display: inline-flex; }
-  /* HANDOFF 15.1: "Your wallet" from 1361 px; below, the glyph and address; from 861 to 1040 the address only */
+  /* "Your wallet" from 1361 px; below, the glyph and address; from 861 to 1040 the address only */
   @media (max-width: 1360px) { .sw:not(.ph) .w.own { display: none; } }
   @media (min-width: 861px) and (max-width: 1040px) { .sw:not(.ph) .gl { display: none; } .sw:not(.ph) .w { display: none; } }
   .sw-menu .pop { display: block; width: 360px; max-height: min(72vh, 600px); overflow-y: auto; padding: 8px; }

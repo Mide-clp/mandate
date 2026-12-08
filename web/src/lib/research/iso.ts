@@ -1,4 +1,4 @@
-// The coin page's drawings, ported from the design (docs/design/prototype-v2/coinpage.html, HANDOFF section 14.3).
+// The coin page's drawings.
 // Flat-shaded isometric solids: three flat tones a solid (top, left, right), an ink hairline and a hard flat shadow.
 // No gradients, blur or glow. Every function returns an SVG as text built from numbers; any word that goes into one
 // passes through esc(). A drawing never shows a number the page does not also print.

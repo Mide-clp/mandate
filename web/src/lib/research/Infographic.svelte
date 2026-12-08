@@ -1,4 +1,4 @@
-<!-- The coin page as an infographic (docs/design/HANDOFF.md section 14, prototype-v2/coinpage.html): a summary dashboard,
+<!-- The coin page as an infographic: a summary dashboard,
      a numbered index, then one visual block a section: one sentence, one drawing or chart, the figures, and the detail
      behind "Read the detail". Everything here is the shared research, the same for every visitor; "Yours" follows it
      as a separate band (the page passes it in). Words for states only: Holds, Close, Broken; A risk, Worth a look,

@@ -172,7 +172,7 @@ tr.pick { cursor: pointer; }
 @media (min-width: 861px) { .top .pbtns { display: none; } }
 /* five places since Squads joined the bar: between the phone layout and 1040 the lookup folds into a search button
    (the same one the phone has); pressing it swaps the places for the field until a lookup is made or Escape is pressed */
-/* with the wallet switcher at the right of the bar (HANDOFF 15.1) the fold reaches 1180, and from 861 to 1040 the theme
+/* with the wallet switcher at the right of the bar the fold reaches 1180, and from 861 to 1040 the theme
    button moves into More */
 @media (min-width: 861px) and (max-width: 1180px) {
   .top .look { display: none; } .top .in { gap: 12px; } .top nav { flex: none; } .top nav a, .top nav button { white-space: nowrap; }

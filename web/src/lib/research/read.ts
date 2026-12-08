@@ -1,4 +1,4 @@
-// The research on a coin in one read (GET /api/coin/{q}/research, docs/RESEARCH-API.md): shared by everyone who opens
+// The research on a coin in one read (GET /api/coin/{q}/research): shared by everyone who opens
 // the coin, and reading it starts nothing. Each section has its own state and a sentence to show when it is not filled.
 import { api } from '$lib/api';
 

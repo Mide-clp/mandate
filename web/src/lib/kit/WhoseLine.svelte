@@ -1,4 +1,4 @@
-<!-- Whose coins a page shows (HANDOFF 15.3): one line under the bar, with a hairline under it: the wallet glyph, the
+<!-- Whose coins a page shows: one line under the bar, with a hairline under it: the wallet glyph, the
      page's words and the wallet ("Trading GkR2…2Lq8"), then Change, which opens the wallet menu. On a checked wallet's
      own page, signed in, also Name it or Rename (15.4). "Your" only when the wallet in view is the signed-in one. -->
 <script lang="ts">

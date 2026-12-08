@@ -3,7 +3,7 @@ import { api } from '$lib/api';
 import type { Me, Mode } from '$lib/types';
 
 export type Theme = 'day' | 'night';
-/** A flow's own words for the sign-in dialog (S16 "Check this every hour"): what to choose, and what happens once
+/** A flow's own words for the sign-in dialog ("Check this every hour"): what to choose, and what happens once
     signed in. onSigned runs after sign-in; it returns the signed-in line and the next step, or null to close. */
 export type SignInFlow = {
   kicker?: string;
