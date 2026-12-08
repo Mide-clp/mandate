@@ -7,7 +7,7 @@
   import { addToList, removeFromList } from '$lib/list';
   import { lastVisit, getHoldings, readWords } from '$lib/holdings';
   import { myTeams } from '$lib/squads/team';
-  import { usd, pct } from '$lib/format';
+  import { usd, pct as pct1 } from '$lib/format';
   import { ddt } from '$lib/desk';
   import type { AskSource } from './api';
   import { citeRefs, safeUrl, tidy } from './words';
@@ -18,6 +18,10 @@
   import PatternHit from './PatternHit.svelte';
 
   const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  /** A share as the rest of the app prints it: 100%, 40%, 12.5%. */
+  const pct = (v: number | null | undefined) => pct1(v).replace(/\.0%$/, '%');
+  /** An amount of coins: two decimals from 1, two significant figures below (0.0004 SOL, never 0 SOL). */
+  const amt = (n: number) => n >= 1 || n === 0 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toLocaleString('en-US', { maximumSignificantDigits: 2 });
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, diveAgain = '', few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; diveAgain?: string; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
@@ -190,7 +194,7 @@
     <div class="cards" aria-busy={mine === undefined}>
       <div class="card"><p class="lab">Your holding</p>
         {#if mine === undefined}<p class="v faint">Reading your wallet…</p>
-        {:else if mine.held && mine.held.value_usd != null}<p class="v">{usd(mine.held.value_usd)} of {sym}</p><p>{mine.held.amount != null ? `${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{mine.held.share != null ? `${pct(mine.held.share)} of your wallet.` : ''}</p><p>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.</p>
+        {:else if mine.held && mine.held.value_usd != null}<p class="v">{usd(mine.held.value_usd)} of {sym}</p><p>{mine.held.amount != null ? `${amt(mine.held.amount)} ${sym}. ` : ''}{mine.held.share != null ? `${pct(mine.held.share)} of your wallet.` : ''}</p><p>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.</p>
         {:else}<p class="v">You hold no {sym} in this wallet.</p><p>{mine.read_at ? `As ${readWords(mine.read_at)}.` : `${cap1(readWords(null))}.`}</p>{/if}
       </div>
       <div class="card"><p class="lab">Your list</p>
@@ -200,7 +204,7 @@
       </div>
       {#each inTeams as t (t.id)}
         <div class="card team"><p class="lab">In your team's treasury</p><p class="v">{usd(t.value)} of {sym} in {t.name}</p>
-          <p>{t.amount != null ? `${t.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{t.share != null ? `${pct(t.share)} of its treasury. ` : ''}{t.tie ?? ''}</p>
+          <p>{t.amount != null ? `${amt(t.amount)} ${sym}. ` : ''}{t.share != null ? `${pct(t.share)} of its treasury. ` : ''}{t.tie ?? ''}</p>
           <p><a href="/check/{t.squads}/coins">Open {t.name}'s treasury research</a></p>{#if t.readAt}<p>Read on {ddt(t.readAt)}.</p>{/if}</div>
       {:else}
         {#if teams !== undefined && (app.me?.teams?.length ?? 0) > 0}<div class="card"><p class="lab">Your teams</p><p class="v">None of your teams holds {sym}.</p><p><a href="/check">Open Squads</a></p></div>{/if}
@@ -211,7 +215,7 @@
       {/if}
     </div>
     <PatternHit {mint} />
-    {#if canDive || diveAgain}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
+    {#if canDive || diveAgain}<div class="askbox"><h3 class="sub">A deep dive on {sym}</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
     {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
@@ -227,7 +231,7 @@
     <dl class="mine" aria-busy={mine === undefined}>
       <div><dt>Your holding</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your wallet…</span>
-        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.amount != null ? ` (${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym})` : ''}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}<small>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>
+        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.amount != null ? ` (${amt(mine.held.amount)} ${sym})` : ''}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}<small>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>
         {:else}You hold no {sym} in this wallet{mine.read_at ? `, as ${readWords(mine.read_at)}` : ''}.{/if}
       </dd></div>
       <div><dt>Your list</dt><dd>
@@ -252,8 +256,8 @@
         </dd></div>
       {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
       {#if canDive || diveAgain}
-        <div><dt>Research {sym} in depth</dt><dd>
-          {#if few && dives.open && !queued && !dives.spent}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
+        <div><dt>A deep dive on {sym}</dt><dd>
+          {#if few && dives.open && !queued && !dives.spent}<small class="few">Mandate has few facts on {sym}, so a deep dive may find little.</small>{/if}
           {@render diveCtl()}
         </dd></div>
       {/if}

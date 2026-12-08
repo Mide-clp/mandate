@@ -13,7 +13,7 @@ export const DIVE = {
   signIn: 'Sign in to research it',
   left: (left: number, of: number) => `${left} of ${of} left today`,
   /** The day's research in depth is used: which limit, and only when it starts again, in the reader's own time. */
-  get none() { return `You've reached today's limit for research in depth. More at ${resetWords()}.`; },
+  get none() { return `You've reached today's limit for deep dives. More at ${resetWords()}.`; },
   failed: 'Mandate could not take the request just now. Try again in a minute.'
 };
 
