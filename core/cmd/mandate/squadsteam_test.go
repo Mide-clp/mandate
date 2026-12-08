@@ -101,6 +101,16 @@ func TestSquadsTeamPages(t *testing.T) {
 		}
 	}
 
+	// the Overview asks with ?signed=0: no history is read and no last-signed words are given
+	code, quick := get("/api/squads/" + ms.String() + "/members?signed=0")
+	if code != http.StatusOK || quick["history_words"] != "" || quick["members"].([]any)[0].(map[string]any)["last_signed_words"] != nil {
+		t.Fatalf("members without history: %d %v", code, quick)
+	}
+	code, vs := get("/api/squads/" + ms.String() + "/vaults")
+	if code != http.StatusOK || len(vs["vaults"].([]any)) == 0 {
+		t.Fatalf("vaults: %d %v", code, vs)
+	}
+
 	code, act := get("/api/squads/" + ms.String() + "/activity")
 	if code != http.StatusOK || act["sentence"] != "No transactions in 90 days." || act["complete"] != true || act["next"] != nil {
 		t.Fatalf("activity: %d %v", code, act)

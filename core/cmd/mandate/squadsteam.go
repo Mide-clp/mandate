@@ -23,7 +23,6 @@ import (
 	"github.com/mide-clp/mandate/internal/squads"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/teamread"
-	"github.com/mide-clp/mandate/internal/vault"
 )
 
 // ActivityDays is how far back a team's activity and its members' last
@@ -48,8 +47,8 @@ func squadsApp(multisig string) string {
 //
 // Mandate holds no key: it never proposes, signs or sends.
 func useSquadsTeam(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdings.Service) {
-	rd := &teamread.Reader{RPC: func() vault.Caller { return solanaRPC() }}
-	useSquadsTeamWith(srv, st, pool, hold, rd)
+	// the process's one Squads reader, so the vaults and proposals are read and kept once
+	useSquadsTeamWith(srv, st, pool, hold, teamReader())
 }
 
 type squadsErr struct {
