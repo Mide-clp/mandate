@@ -1,5 +1,5 @@
-<!-- On a coin's Yours block: when the coin you hold meets your pattern, or a condition on it broke, the sale that
-     follows your pattern, to prepare and sign in your own wallet. Nothing shows otherwise. -->
+<!-- On a coin's Yours block. When a coin you hold meets your pattern, or its condition breaks, it shows a sale.
+     The sale follows your pattern, and you sign it in your own wallet. Otherwise nothing shows. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { getPattern, type Hit, type Pattern } from '$lib/pattern';

@@ -1,7 +1,7 @@
-// npm run check: svelte-check over the app, failing on any error or warning in Mandate's own files. Files under
-// ../platform/ (imported as source through the @platform/ui alias) are checked by the platform's own CI; here
-// svelte-check cannot load platform/ui/vite.config.ts without platform/ui's node_modules and reports that as an
-// error on every imported platform file. Those lines are shown and not counted.
+// npm run check runs svelte-check over the app. It fails on any error or warning in Mandate's own files.
+// The platform's own CI checks the files under ../platform/ (the @platform/ui alias).
+// Here svelte-check cannot load platform/ui/vite.config.ts, so it reports an error on each platform file.
+// The script shows those lines and does not count them.
 import { spawnSync } from 'node:child_process';
 const r = spawnSync('npx', ['svelte-check', '--tsconfig', './tsconfig.json', '--config', './svelte.config.js', '--output', 'machine'], { encoding: 'utf8' });
 const lines = (r.stdout ?? '').split('\n').filter(Boolean);

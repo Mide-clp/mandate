@@ -1,4 +1,4 @@
-<!-- The one undo line after a wallet was removed: "Removed <name>." and Undo, for 10 seconds, above the phone tabs. -->
+<!-- The undo line after a wallet removal: "Removed <name>." and Undo. It stays 10 seconds, above the phone tabs. -->
 <script lang="ts">
   import { view } from '$lib/state/view.svelte';
   import { short } from '$lib/format';

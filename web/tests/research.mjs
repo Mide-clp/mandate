@@ -1,6 +1,6 @@
-// Opens Research, a deep dive and a coin's page against a running Mandate with the research answers made up here,
-// so the pages are checked with a finished deep dive whether or not the running Mandate has one. Checks on each:
-// no page error, no sideways scroll, the words a reader must see, and none of the words a reader never sees.
+// Opens Research, a deep dive and a coin's page against a running Mandate, with made-up research answers.
+// Thus the check always has a finished deep dive. On each page it checks for no page error and no sideways scroll.
+// It also checks for the words that a reader must see, and for none of the banned words.
 // Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:8803 node tests/research.mjs [shots dir]
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -51,14 +51,14 @@ const ANSWERS = [
   [/\/api\/research\/subjects\/[^/]+\/finding$/, { checks: { passed: true, at: end, holders: 612400, top10_pct: 21.4, rows: [{ name: 'a', label: 'Mint', state: 'pass', says: 'Nobody can make more coins', fails: '' }, { name: 'b', label: 'Supply', state: 'fail', says: '', fails: 'More than half the supply is not out yet' }, { name: 'c', label: 'Hidden', state: 'not_configured', says: 'x', fails: 'x' }] }, research: { running: false, bundle_at: end } }],
   [/\/api\/research\/subjects\/[^/]+$/, subject]
 ];
-// what a reader never sees: how the work was done, what it cost, or the engine's own names for its parts
+// Words that a reader never sees: the method of the work, its cost, or the engine's names for its parts.
 const BAN = /\b(data by coingecko|partner|in collaboration with|recommended by|session|sessions|queue|queued|tool call|budget|(?<!dollar-)cost|model|prompt|stage|sign-?off|run id|contrarian|synthesis|devil|second pass|in code|by ai|undefined|NaN|null)\b/i;
 const PAGES = [
   ['research', '/research', ['Mandate is researching 1 of', 'Undervalued against Bitcoin', '71 of 100', 'Deep dives']],
   ['dive', `/research/deep-dive/${BID}`, ['Four researchers found 6 claims', '5 of them held up', 'The claim was taken out', 'What would settle it', 'defillama.com', 'Taken out']],
   ['coin', `/coin/${MINT}`, ['What would prove it wrong', 'On this page', 'The longer view', 'Each square is one claim', 'Where the price sits', 'Holders and safety', 'Who holds it', 'End of the shared research', 'Yours', 'Price data by CoinGecko', 'On-chain data provided by GeckoTerminal']]
 ];
-// what one signed-in wallet has of its own on the coin, made up the same way
+// One signed-in wallet's own data on the coin, also made up.
 const mine = { mint: MINT, held: { value_usd: 1240.5, share: 0.18, read_at: end }, on_list: true, last_visit_at: null, changed: [],
   asks: [{ id: 'a1', state: 'done', question: 'What would break the case?', asked_at: end, fresh: false, answer: 'A fall in fees below $9.0M [S2, W1]. Volume holds (S9).', answer_sources: [{ ref: 'S4', source: 'Jupiter market figures', date: '2026-12-07', url: 'https://www.coingecko.com/en/coins/jupiter', web: false }], would_change: ['Fees for December'], sources: [{ claim: 'Fees over 30 days', source: 'defillama.com', date: '2026-12-05', url: 'https://defillama.com/protocol/x', ref: 'S2' }, { claim: 'Swap volume', source: 'Jupiter reaches a new record in swaps this week', date: '2026-12-06', url: 'https://example.org/n', ref: 'W1', web: true }], gaps: [] }, { id: 'a2', state: 'working', question: 'What changed this week?', asked_at: end, fresh: true, answer: null, would_change: [], sources: [], gaps: [] }],
   asks_today: 2, asks_limit: 5, anyway: null };
@@ -89,7 +89,7 @@ let bad = 0;
   await ctx.close();
 }
 {
-  // a coin with a call and no deep dive: the one read is made up here, so the check does not lean on what the running Mandate holds
+  // A coin with a call and no deep dive. The read is made up, so the check does not depend on the running Mandate.
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user', teams: [], team: null, access: 'member' } }));
   await ctx.route('**/api/status', (route) => route.fulfill({ json: { running: true, notes_open: true, research_open: true } }));
@@ -126,7 +126,7 @@ let bad = 0;
   bad += problems.length;
   await ctx.close();
 }
-// two more made-up reads: a longer view past its due time with every claim counting for the coin, and research closed
+// Two more made-up reads: a longer view past its due time with all claims for the coin, and closed research.
 for (const [label, late, closed] of [['late, nothing against, 390 day', true, false], ['research closed, 1440 day', false, true]]) {
   const ctx = await b.newContext({ viewport: late ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   const shut = 'Mandate is not starting new research in depth right now. What is written stays as it is.';
@@ -153,7 +153,7 @@ for (const [label, late, closed] of [['late, nothing against, 390 day', true, fa
   await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
-  // the status read answers after the page has drawn; wait for the line it brings, or give up after 8 s
+  // The status read answers after the page draws. Wait for its line, or stop after 8 s.
   await p.waitForFunction((t) => document.body.innerText.replace(/\s+/g, ' ').includes(t), late ? 'Taking longer than expected.' : shut, { timeout: 8000 }).catch(() => {});
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ').toLowerCase();
   const must = late ? ['Taking longer than expected. This page fills in when it is written.', 'No claim counts against JUP.'] : [shut];
@@ -165,7 +165,7 @@ for (const [label, late, closed] of [['late, nothing against, 390 day', true, fa
   bad += problems.length;
   await ctx.close();
 }
-// the longer view after its checks have run: one condition holds, one is close, one is broken
+// The longer view after its checks: one condition holds, one is close, one is broken.
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   await ctx.route('**/api/coin/*/research', async (route) => {
@@ -173,7 +173,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const base = (j.research.view?.conditions?.length ? j.research.view.conditions : j.thesis?.conditions ?? []).slice(0, 3);
     while (base.length < 3) base.push({ id: 'k' + base.length, text: 'Swaps through it stay above $100 million a day.', measure: 'Swap volume', limit: '$100 million', now: '$140 million', line: '', readings: [] });
     const st = ['holds', 'broken', 'broken'], early = new Date(Date.now() - 50 * 3600e3).toISOString();
-    // one back inside since an earlier break, one broken since an earlier check, one broken at the latest check on one reading
+    // One is back inside after a break. One is broken since an earlier check. One broke at the latest check, on one reading.
     const br = [early, early, at];
     j.research.view = { ...(j.research.view ?? {}), conditions: base.map((c, i) => ({ ...c, status: st[i], checked_at: at, broken_at: br[i], back_at: i === 0 && w === 390 ? at : null, streak: i === 2 ? 1 : c.streak ?? null, needed: i === 2 ? 1 : c.needed ?? 3 })), conditions_state: 'broken' };
     return route.fulfill({ json: j });
@@ -197,7 +197,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   bad += problems.length;
   await ctx.close();
 }
-// a condition the check could not settle has its own state, the engine's line, and is not counted as holding
+// A condition with no final result has its own state and the engine's line. It does not count as holding.
 {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const said = 'Mandate could not tell from the news on 7 Dec whether this still holds.';
@@ -227,7 +227,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   bad += problems.length;
   await ctx.close();
 }
-// a coin held by the wallet in view carries a breadcrumb back to that wallet; one it does not hold carries none
+// A coin that the wallet in view holds has a breadcrumb back to that wallet. Other coins have none.
 for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet '], ['BONK', 1440, '']]) {
   const ctx = await b.newContext({ viewport: { width: w, height: 900 } });
   await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, WALLET);
@@ -248,16 +248,16 @@ for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet 
   bad += problems.length;
   await ctx.close();
 }
-// privacy on Research: a wallet's own questions show only to that wallet signed in; anyone else viewing the wallet,
-// signed in or out, sees the shared research and never asks for questions at all. The asks answer below holds a
-// question on purpose, as if the door had let one through, so the page itself is tested.
+// Privacy on Research: a wallet's own questions show only to that wallet, signed in.
+// Other visitors see the shared research and never ask for questions.
+// The asks answer below holds a question on purpose, as if the server let one through. This tests the page itself.
 const OTHER = 'Othr' + '2'.repeat(40);
-// the read below also sends a coin this browser never opened, as if the server had let one through: the page must drop it
+// The read below also sends a coin that this browser never opened, as if the server let it through. The page must drop it.
 const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter', researched_at: end }, { mint: 'Bonk' + '3'.repeat(40), symbol: 'NOTMINE', name: 'Not brought', researched_at: end }] };
 for (const [label, signedAs, inView, recent, fresh] of [['privacy: own wallet, signed in', WALLET, WALLET, null], ['privacy: another wallet, signed in', OTHER, WALLET, null], ['privacy: a wallet, signed out', null, WALLET, null], ['no wallet: recently researched', null, null, RECENT], ['no wallet: nothing opened, nothing listed', null, null, RECENT, true], ['no wallet: nothing to list', null, null, 404]]) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   if (inView) await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, inView);
-  // this browser opened JUP before (and only JUP), unless the visitor is new
+  // This browser opened JUP before, and only JUP, unless the visitor is new.
   if (!fresh) await ctx.addInitScript((m) => { try { localStorage.setItem('mandate.opened', JSON.stringify([{ mint: m, symbol: 'JUP', name: 'Jupiter', at: '2026-12-05T10:00:00Z' }])); } catch {} }, MINT);
   if (signedAs) await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: signedAs, role: 'user', teams: [], team: null, access: 'member' } }));
   let askReads = 0;

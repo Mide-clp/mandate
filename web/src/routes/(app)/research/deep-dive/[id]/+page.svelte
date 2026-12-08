@@ -1,5 +1,5 @@
-<!-- A deep dive, read: each researcher's section with its claims and sources, the case against and what became of
-     each claim, what it added up to, and every source. Claims and sources only. -->
+<!-- A deep dive: each researcher's section with its claims and sources, and the case against with each claim's result.
+     Then the total and every source. Claims and sources only. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { ApiError } from '$lib/api';
@@ -30,7 +30,7 @@
           getSubject(sid).then((s) => want === id && (subj = s), () => {});
           getDives(sid).then((l) => want === id && (others = [...l].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))), () => {});
         }
-        // research in progress is read again on its own
+        // The page reads research in progress again without a reload.
         if (x.bundle.status !== 'done' && x.bundle.status !== 'failed' && x.bundle.status !== 'cancelled') timer = setTimeout(() => load(want), 10000);
       },
       (e) => want === id && (none = e instanceof ApiError && e.status === 404 ? 'missing' : 'trouble')

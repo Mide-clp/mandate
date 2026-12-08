@@ -1,6 +1,6 @@
-<!-- The credit beside a set of numbers: the platform's Attribution, in the words CoinGecko's attribution guide gives,
-     dressed in Mandate's own type. Market and price numbers are credited to CoinGecko; on-chain numbers (pools,
-     trades, holders, token details) to GeckoTerminal. Shown close to the numbers, never for numbers from elsewhere. -->
+<!-- The credit beside a set of numbers. It uses the platform's Attribution, in the words of CoinGecko's guide.
+     Market and price numbers credit CoinGecko. On-chain numbers (pools, trades, holders, token details) credit GeckoTerminal.
+     The credit shows near its numbers. It never shows for numbers from other sources. -->
 <script lang="ts">
   import Attribution from '@platform/ui/components/Attribution.svelte';
   let { kind }: { kind: 'price' | 'market' | 'onchain' } = $props();

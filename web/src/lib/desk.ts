@@ -1,6 +1,6 @@
-// The coin desk (core/internal/desk): GET /api/coin/{q} for one coin's page and its four tabs, GET /api/changed for
-// Home's "Changed since yesterday", GET /api/search for the lookup's list. Every sentence that tells a change of state
-// comes from the core, composed in code; the page only lays it out.
+// The coin desk (core/internal/desk). GET /api/coin/{q} gives one coin's page and its four tabs.
+// GET /api/changed gives Home's "Changed since yesterday". GET /api/search gives the lookup's list.
+// The core writes every sentence about a change of state in code. The page only lays it out.
 import { api } from '$lib/api';
 
 export type DeskState = 'ready' | 'writing' | 'limit' | 'thin' | 'none' | 'stopped' | 'dead' | 'not_found' | 'not_solana';
@@ -104,7 +104,7 @@ export type Desk = {
   trades_24h?: number;
   pool_usd?: number;
   rules?: { min_value: number; min_trades_24h: number; min_pool_usd: number; max_coins: number };
-  /** The head price; as_of is when it was read, when the core says. */
+  /** The head price. as_of is the time of the read, if the core gives it. */
   price: { value: number; display: string; as_of?: string | null } | null;
   vs_bench_7d: { points: number; words: string; benchmark: string } | null;
   note: Note | null;
@@ -125,22 +125,22 @@ export type Desk = {
   check_hour: number;
   writing_since?: string;
   facts_base: string;
-  /** Three outcomes in the call's own classes, the call's first; the chances add to 100. Never a price. */
+  /** Three outcomes in the call's own classes, with the call first. The chances add to 100. No outcome is a price. */
   ways?: { text: string; chance: number; why: string }[];
   risks?: Claim[];
   open_questions?: string[];
-  /** The parts "how sure" is added from, in code. */
+  /** The parts that code adds up to make "how sure". */
   sure_parts?: { label: string; points: number; max: number }[];
   dive?: { id: number | string; at: string; sources: number; claims: number; kept: number } | null;
-  /** The research engine's ids for this coin: the full research opens at /research/assets/{subject_id}. */
+  /** The research engine's ids for this coin. The full research opens at /research/assets/{subject_id}. */
   research?: { subject_id: string; bundle_id?: string | null } | null;
   asks?: Ask[];
-  /** Since the note was written: points against the benchmark, and the day of 7. */
+  /** The move since the note: points against the benchmark, and the day of 7. */
   so_far?: { points: number; day: number } | null;
 };
 export type Ask = { question: string; asked_at: string; fresh?: boolean; answer: string; would_change: string[]; sources: { claim: string; source: string; date: string }[]; gaps: string[] };
 export type ChangedOut = { rows: Change[]; more: number; last_check_at: string | null; first_day: boolean };
-/** A coin from CoinGecko's list as the search gives it. Nothing in it says whether Mandate has researched the coin. */
+/** A coin from CoinGecko's list, as the search gives it. It does not say if Mandate has research on the coin. */
 export type SearchMatch = { id: string; symbol: string; name: string; mint: string; image?: string | null; price_usd?: number | null };
 
 export const getDesk = (q: string) => api<Desk>(`/api/coin/${encodeURIComponent(q)}`);
@@ -162,7 +162,7 @@ export const LEVEL: Record<string, [string, 'check' | 'eye' | 'alert' | 'gap']> 
   risk: ['At risk', 'alert'],
   unknown: ['Could not check', 'gap']
 };
-/** The groups of facts in the order the Facts tab draws them; "liquidity" is printed "Pools and trading". */
+/** The groups of facts, in the Facts tab's order. The tab prints "liquidity" as "Pools and trading". */
 export const GROUPS: [Group, string][] = [
   ['social', 'Social activity'],
   ['news', 'News'],
@@ -206,7 +206,7 @@ export function stateNote(c: Condition): string {
   return '';
 }
 
-/** The conditions count line under the head: "All 6 conditions are within their limits." and the rest. */
+/** The count line under the head, such as "All 6 conditions are within their limits." */
 export function condLine(cs: Condition[]): string {
   const n = cs.length;
   if (!n) return '';
@@ -220,7 +220,7 @@ export function condLine(cs: Condition[]): string {
   return s;
 }
 
-/** "ahead of SOL", the call as a sentence carries it. */
+/** The call as a sentence carries it: "ahead of SOL". */
 export const saidLower = (c: Call | null | undefined) => (c?.said_words ? c.said_words.charAt(0).toLowerCase() + c.said_words.slice(1) : '');
 
 /** The rule a call is right by. */
@@ -231,7 +231,7 @@ export function rightIf(sym: string, c: Call): string {
   return `Right if ${sym} ends the week more than ${band} points ${c.said === 'ahead' ? 'ahead of' : 'behind'} ${bench}.`;
 }
 
-/** The fixed sentence the coin and wallet pages carry. */
+/** The fixed sentence on the coin and wallet pages. */
 export const NEVER_TRADES = 'Mandate only writes down and checks. It never trades.';
 /** The footer on every coin tab. */
 export const FOOT = 'Not financial advice. Each note shows its date and its sources · Times are UTC · Powered by CoinGecko API';

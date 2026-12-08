@@ -1,6 +1,6 @@
-<!-- The team bar: the first thing on every page of one Squads. The team's name and address at left, its seven places
-     at right, the current one underlined. Every Squads has all seven, for every visitor. On the phone the name sits
-     above and the places scroll sideways, the current one in view. -->
+<!-- The team bar is at the top of every page of one Squads. The name and address are at left.
+     The seven places are at right, with a line under the current place. Every Squads has all seven, for every visitor.
+     On a phone, the name is above, and the places scroll sideways with the current place in view. -->
 <script lang="ts">
   import { short } from '$lib/format';
   export type Place = 'now' | 'checkup' | 'coins' | 'members' | 'activity' | 'rules' | 'suggestions' | '';
@@ -16,14 +16,14 @@
     ['suggestions', 'Suggestions', `${base}/suggestions`]
   ]);
   let bar: HTMLElement | undefined = $state();
-  // edge fades say the places scroll: right while more is to the right, left once scrolled
+  // Edge fades show that the places scroll. Right: more places are to the right. Left: the bar has scrolled.
   let fadeL = $state(false), fadeR = $state(false);
   const edges = () => {
     if (!bar) return;
     fadeL = bar.scrollLeft > 2;
     fadeR = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2;
   };
-  // the current place opens centred in view, again once the open count widens its tab
+  // The current place opens at the centre. It centres again when the open count makes its tab wider.
   $effect(() => {
     void cur;
     void waiting;

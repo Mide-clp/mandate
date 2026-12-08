@@ -1,5 +1,5 @@
-<!-- A dialog: one of the few boxed things, because it floats. Escape and the scrim close it; focus stays inside and
-     returns where it came from. -->
+<!-- A dialog. It has a box because it floats. Escape and the scrim close it.
+     Focus stays inside, and goes back to its start when the dialog closes. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onMount, tick } from 'svelte';

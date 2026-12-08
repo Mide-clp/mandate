@@ -1,7 +1,9 @@
-<!-- A coin: one research note with its evidence beside it. The call, the case for, the case against and the
-     conditions run down a reading column; every numbered fact with its source stands beside them (desk) or follows
-     them (phone, where a fact or a condition opens as a bottom sheet). ?k= opens a condition, ?fact= a fact.
-     With no note: writing, limit, thin, none and stopped (the last try ended with no note) show the facts alone; dead, not_found and not_solana say why. -->
+<!-- A coin: one research note with its evidence beside it.
+     The call, the case for, the case against and the conditions go down a reading column.
+     Each numbered fact with its source is beside them on desk, and after them on a phone.
+     On a phone, a fact or a condition opens as a bottom sheet. ?k= opens a condition, ?fact= a fact.
+     With no note, the states writing, limit, thin, none and stopped show only the facts.
+     stopped: the last try ended with no note. The states dead, not_found and not_solana say why. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { page } from '$app/state';
@@ -42,9 +44,9 @@
   const q = $derived((page.params.q ?? '').trim());
   let d = $state<Desk | null>(null);
   let err = $state('');
-  // the visitor's coin reads for the day are used: said plainly, with the time they come back
+  // The visitor used all coin reads for the day. The page says so, with the time they come back.
   let spent = $state(false);
-  // the day's limit when a new coin is refused: which limit, how many, when it starts again, and the coin as named
+  // The day's limit for a refused new coin: which limit, how many, the reset time, and the coin's name.
   let lim = $state<Limit>({});
   let limCoin = $state<{ mint?: string; symbol?: string | null; name?: string | null; image?: string | null } | null>(null);
   let only = $state(false); // show only the facts the note uses
@@ -55,9 +57,9 @@
   let stored = $state<string | null>(null);
   let held = $state<{ value: number | null; share: number | null } | null>(null);
   let rail = $state<HTMLElement>();
-  // a head price read more than five minutes ago says when it was read
+  // A head price older than five minutes shows the time of its read.
   const old = (iso: string | null | undefined) => !!iso && Date.now() - new Date(iso).getTime() > 5 * 60_000;
-  // the shared research on this coin: the same for everyone, read once the coin is known; reading it starts no work
+  // The shared research on this coin, the same for everyone. The page reads it when the coin is known. A read starts no work.
   let r = $state<CoinResearch | null>(null);
   const subjectId = $derived(d?.research?.subject_id ?? null);
   $effect(() => {
@@ -72,8 +74,8 @@
     return () => clearTimeout(t);
   });
   let rfail = $state(false);
-  // the same research in one read, with the overview, the fuller on-chain part and the sources; a coin Mandate
-  // cannot serve it for keeps the page it has
+  // The same research in one read, with the overview, the full on-chain part and the sources.
+  // If Mandate cannot give it for a coin, the coin keeps its current page.
   let read = $state<CoinRead | null>(null);
   const readKey = $derived(d?.mint || d?.id || null);
   $effect(() => {
@@ -86,12 +88,12 @@
   });
   let rtry = $state(0);
   let readFail = $state(false);
-  // a coin with a note waits for its one read under the same frame, so the older layout never flashes before the page
+  // A coin with a note waits for its read under the same frame. Thus the note layout never shows for a moment first.
   const waitRead = $derived(!!d && !['writing', 'limit', 'thin', 'none', 'stopped', 'dead', 'not_found', 'not_solana'].includes(d.state) && !read && !readFail);
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
   const nextAt = $derived((d as { next_update_at?: string } | null)?.next_update_at ?? null);
-  // the week's chances are shown only when they are about the week: cases over a longer period belong to Bull, base and bear
+  // The week's chances show only when they are about the week. Cases for a longer period go to Bull, base and bear.
   const weekWays = $derived((d?.ways ?? []).some((w) => /\b(?!7 days)\d+ days\b|\bmonths?\b/.test(w.text)) ? [] : (d?.ways ?? []));
   const JUMP = $derived(
     ([['#overview', 'Overview', !!read?.overview.figures.length], ['#price', 'Price', !!r?.market], ['#case', 'The case', !!d?.note], ['#cases', 'Bull, base and bear', !!r?.report?.call?.scenarios?.length], ['#conditions', 'What would prove it wrong', !!d?.conditions.length], ['#yours', 'Yours', true], ['#research', 'The research', !!subjectId], ['#valuation', 'Valuation', r?.report?.report.value_gap_pct != null], ['#onchain', 'On-chain', !!d?.mint], ['#sources', 'Sources', !!read], ['#earlier', 'History', !!d?.versions.length]] as [string, string, boolean][]).filter((j) => j[2])
@@ -107,13 +109,13 @@
         err = '';
         if (first) {
           only = !desk() && r.state === 'ready';
-          // a coin entered in the field or opened from a wallet starts its note at once
+          // A coin from the field or from a wallet starts its note at once.
           if (r.state === 'none' && page.url.searchParams.get('w') === '1') start(!anyway);
           const k = Number(page.url.searchParams.get('k')), f = Number(page.url.searchParams.get('fact'));
           if (k) tick().then(() => openCond(k));
           else if (f) tick().then(() => openFact(f));
         }
-        // a note being written arrives on its own
+        // A note in progress shows when it is ready, without a reload.
         if (r.state === 'writing') timer = setTimeout(() => load(want, false), 6000);
       },
       (e) => {
@@ -141,12 +143,12 @@
     sheet = null;
     held = null;
     slow3 = false;
-    // a read that takes more than three seconds says what it is doing
+    // A read that takes more than three seconds says what it does.
     const t3 = setTimeout(() => (slow3 = true), 3000);
     load(want, true);
     return () => (clearTimeout(timer), clearTimeout(t3));
   });
-  // with a wallet in view that holds the coin, the head says how much of the wallet it is
+  // When the wallet in view holds the coin, the head gives the coin's share of the wallet.
   $effect(() => {
     const a = view.address, mint = d?.mint;
     held = null; // another wallet picked in the switcher answers for itself
@@ -166,7 +168,7 @@
   const bench = $derived(call?.benchmark === 'BTC' ? 'Bitcoin' : call?.benchmark || 'SOL');
   const band = $derived(call?.band_points || 5);
   const noNote = $derived(!!d && ['writing', 'limit', 'thin', 'none', 'stopped'].includes(d.state));
-  // a note still being written five minutes on: the page says so; it is read again every few seconds while writing
+  // A note still in progress after five minutes: the page says so. During writing, the page reads it every few seconds.
   const slow = (x: Desk) => x.state === 'writing' && !!x.writing_since && Date.now() - Date.parse(x.writing_since) > 5 * 60_000;
   const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${sym} will end the week within ${band} points of ${bench}.` : `${sym} will end the week ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}.`);
   const rule = $derived(!call ? '' : call.said === 'within' ? `Within ${band} points of ${bench}` : `More than ${band} points ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}`);
@@ -215,7 +217,7 @@
     if (rail) rail.scrollTop = 0;
   }
 
-  // a coin left out for its market is researched only when a signed-in wallet asks for it by name
+  // A coin left out for its market gets research only when a signed-in wallet asks for it by name.
   const anyway = $derived(page.url.searchParams.get('anyway') === '1' && app.signedIn);
   let startBusy = $state(false);
   let startErr = $state('');
@@ -228,14 +230,14 @@
       clearTimeout(timer);
       load(q, false);
     } catch (e) {
-      // asking for research is a signed-in wallet's own request
+      // Only a signed-in wallet can request research.
       if (!quiet && e instanceof ApiError && e.status === 401) app.openSignIn();
       else if (!quiet) startErr = e instanceof ApiError && e.status !== 404 && e.status !== 405 && e.sentence ? e.sentence : 'Mandate could not start the note just now. The facts are ready now. Try again in a minute.';
     }
     startBusy = false;
   }
 
-  // a condition's number at the note and at each check, against its limit
+  // A condition's number at the note and at each check, against its limit.
   function chart(k: Condition) {
     if (k.kind === 'event' || k.limit == null) return null;
     const lim = k.limit;
@@ -450,7 +452,7 @@
 {:else if err}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><p class="back"><button class="btn go" onclick={again}>Try again</button></p><Foot />
 {:else if !d || waitRead}
-  <!-- the page's frame at once; each part fills in as it is read -->
+  <!-- The page's frame shows at once. Each part fills in after its read. -->
   <header class="mast" aria-busy="true">
     <div class="id"><span class="sym">{sym}</span></div>
     <div class="sk h" aria-hidden="true"></div><div class="sk h short" aria-hidden="true"></div>
@@ -725,7 +727,7 @@
   .deadrows { max-width: 640px; margin-top: 24px; }
   .deadrows li { grid-template-columns: 1fr auto; padding: 12px 0; }
   .again { max-width: 640px; margin-top: 28px; }
-  /* masthead: the note's own head */
+  /* Masthead: the note's head. */
   .mast .id { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   .mast .id .sym { font: 700 15px var(--sans); letter-spacing: 0.04em; }
   .mast .id .acts { margin-left: auto; display: flex; gap: 8px; }
@@ -833,7 +835,7 @@
   .gaps li { padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
   .gaps small { display: block; color: var(--ink-3); }
   .xline { font-size: 13.5px; color: var(--ink-2); padding: 12px 0; border-bottom: 1px solid var(--rule); }
-  /* a condition, opened */
+  /* An open condition. */
   .kd h3 { font: 500 22px/1.25 var(--serif); margin: 4px 0 8px; }
   .backb { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--green); padding: 16px 0 12px; font-weight: 600; }
   .kd .chart { margin: 14px 0; padding: 10px; background: var(--sunk); border-radius: var(--r); }

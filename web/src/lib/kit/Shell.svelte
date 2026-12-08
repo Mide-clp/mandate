@@ -1,6 +1,6 @@
-<!-- The frame every page shares: the name, one field for a wallet or a coin (key /), five places and More; on the
-     phone a tab bar of four places and More, where Record is the first row. Squads is a place of its own, next to
-     Your coins. No place lists coins the person did not bring. -->
+<!-- The frame of every page: the name, one field for a wallet or a coin (key /), five places and More.
+     On a phone, a tab bar has four places and More. Record is the first row of More.
+     Squads is a place of its own, next to Your coins. No place lists coins that the person did not bring. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -15,7 +15,7 @@
 
   let { bare = false, children }: { bare?: boolean; children: Snippet } = $props();
 
-  /** The place a path belongs to; a coin's page belongs to the place it was opened from. */
+  /** The place of a path. A coin's page belongs to the place that opened it. */
   function placeOf(p: string): string {
     if (p === '/') return view.address ? 'coins' : 'door';
     if (p.startsWith('/wallet')) return 'coins';
@@ -28,7 +28,7 @@
     if (p.startsWith('/more')) return 'more';
     return '';
   }
-  // the place a coin's page was opened from: Your coins (the wallet, the list, the door) or else Research
+  // The place that opened a coin's page: Your coins (the wallet, the list, the door), else Research.
   let cameFrom = $state<string | null>(null);
   afterNavigate((nav) => {
     const f = nav.from?.url?.pathname;
@@ -50,7 +50,7 @@
     ['how', 'How it works', '/guide', 'From your coins to the result, step by step'],
     ['more', 'Your data', '/more', 'Sign in or out, and delete your data']
   ]);
-  // signed out, the front door is where Your coins starts, so it lights there too
+  // Signed out, Your coins starts at the front door. Thus it also lights there.
   const cur = (x: string) => (id === x || (x === 'coins' && id === 'door') ? 'page' : undefined);
   const inMore = $derived(MORE.some(([m]) => m === id));
 
@@ -117,7 +117,7 @@
 
 <style>
   main:focus { outline: 0; }
-  /* How it works and Your data are in More: More lights while one of them is open */
+  /* How it works and Your data are in More. More lights while one of them is open. */
   .top :global(nav .menu > button[aria-current='page']) { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); border-radius: 0; }
   main.narrow { max-width: 860px; }
   .top.bare :global(nav) { display: flex; }

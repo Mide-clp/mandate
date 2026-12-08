@@ -1,5 +1,5 @@
-// How a rule reads on screen: its kind (at most, at least), whether a value is outside its limit, its figures in
-// the table's short form, its status, and the order the RulesTable sorts by. Built from GET /api/policy's lines.
+// How a rule shows on screen: its kind (at most, at least), a value outside its limit, and its figures in short form.
+// Also its status and the RulesTable sort order. The data comes from the lines of GET /api/policy.
 import type { Line } from '$lib/types';
 import { firstCheck, hhmm, hoursOf, atLimit } from '$lib/format';
 import { plain, ruleName } from '$lib/words';
@@ -10,10 +10,10 @@ export const ceiling = (l: Line) => l.op === 'lte' || l.op === 'lt' || l.op === 
 export const bad = (l: Line, v: number) => (l.op === 'eq' ? v !== l.threshold : ceiling(l) ? (l.op === 'lt' ? v >= l.threshold : v > l.threshold) : l.op === 'gt' ? v <= l.threshold : v < l.threshold);
 export const reading = (l: Line) => l.reading?.value ?? null;
 
-/** A figure in the rule's unit: a reading against a percent limit always has one decimal
- *  ("52.0%"), a limit or a scale tick may be whole ("40%"); months and days are spelled out; a count of none reads
- *  "None found" as a reading and "None allowed" as a limit. `as` says which the figure is. A scale tick drops the
- *  unit word (the end tick carries it: 0, 9, 18 months). */
+/** A figure in the rule's unit. `as` says what the figure is.
+ *  A reading against a percent limit always has one decimal ("52.0%"). A limit or a scale tick can be whole ("40%").
+ *  Months and days show as words. A count of zero is "None found" as a reading and "None allowed" as a limit.
+ *  A scale tick has no unit word. The end tick has it: 0, 9, 18 months. */
 export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long = false, as: 'reading' | 'limit' | 'scale' | 'spare' = 'reading') {
   if (v == null) return '';
   if (l.unit === 'share') {
@@ -26,7 +26,7 @@ export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long 
     if (n === 0) return as === 'limit' ? 'None allowed' : 'None found';
     return as === 'limit' ? `At most ${n}` : `${n} found`;
   }
-  // a figure in days under one day reads in hours: "about 2 hours"
+  // A figure under one day shows in hours: "about 2 hours".
   if (l.unit === 'days' && as !== 'scale') { const h = hoursOf(v); if (h) return h; }
   const n = Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toString() : v.toFixed(1);
   if (as === 'scale') return n;
@@ -39,7 +39,7 @@ export const fmtEnd = (l: Pick<Line, 'unit'>, v: number) => (l.unit === 'months'
 /** The limit as the table prints it: "At most 40%", "At least 9 months", "None allowed". */
 export const limitCell = (l: Line) => (l.unit === 'count' ? fmtv(l, l.threshold, false, 'limit') : `${l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'At most' : 'At least'} ${fmtv(l, l.threshold, false, 'limit')}`);
 
-/** How far inside (positive) or outside (negative) the limit, as a share of the scale; no reading sorts last. */
+/** The distance inside (positive) or outside (negative) the limit, as a share of the scale. No reading sorts last. */
 export function margin(l: Line) {
   const v = reading(l);
   if (v == null) return -1e9;
@@ -58,11 +58,11 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
   return { cls: 'ok', icon: 'check', word: 'Within limit', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
 }
 
-/** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
- *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise. Given the
- *  reading and the limit, one that prints the same as its limit reads "Right at your limit: 40.0%, and your limit is 40%". */
+/** The room left, with its base. A share of the treasury: "6.0% of the treasury to spare".
+ *  Another percentage, such as a share of supply: "1.8 points to spare". Other units: "2.4 months to spare".
+ *  A reading that prints the same as its limit: "Right at your limit: 40.0%, and your limit is 40%". */
 export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now?: number, limit?: number) {
-  // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare"
+  // A reading that prints the same as its limit is at the limit. This prevents "0.0% ... to spare".
   if (now != null && limit != null && fmtv(l, now) === fmtv(l, limit)) return atLimit(fmtv(l, now), fmtv(l, limit, false, 'limit'));
   if (l.unit !== 'share') return `${fmtv(l, spare, true, 'spare')} to spare`;
   if (/of the treasury/.test(l.sentence ?? '')) return `${fmtv(l, spare, true, 'spare')} of the treasury to spare`;

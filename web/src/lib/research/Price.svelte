@@ -20,7 +20,7 @@
     return { pts, mn, mx };
   });
   const move = $derived(rg ? (market?.change_pct[rg] ?? null) : null);
-  // the move over every period Mandate has, and two shares worked out from the figures below
+  // The move over each period that Mandate has, and two shares calculated from the figures below.
   const moves = $derived((['24h', '7d', '30d', '90d'] as Range[]).map((r) => [r, market?.change_pct[r]] as [Range, number | null | undefined]).filter((m): m is [Range, number] => m[1] != null));
   const share = (a: number | null | undefined, b: number | null | undefined) => (a && b && a <= b * 100 ? Number(((a / b) * 100).toFixed(a / b < 0.1 ? 1 : 0)) : null);
   const out = $derived(share(market?.market_cap_usd, market?.fdv_usd));
@@ -28,7 +28,7 @@
   const figs = $derived(
     ([['Market cap', market?.market_cap_usd], ['Value if every coin were out', market?.fdv_usd], ['Traded in 24 hours', market?.volume_24h_usd], ['Money in its pools', market?.liquidity_usd]] as [string, number | null | undefined][]).filter((f) => f[1] != null && f[1] > 0)
   );
-  // CoinGecko and GeckoTerminal are credited in their own words under the numbers; any other source is named in the heading
+  // CoinGecko and GeckoTerminal get their own credit words under the numbers. The heading names any other source.
   const src = $derived((market?.source || 'CoinGecko').toLowerCase());
   const other = $derived((market?.source || '').split(/,| and /).map((x) => x.trim()).filter((x) => x && !/^(coingecko|geckoterminal)$/i.test(x)).join(' and '));
 </script>

@@ -9,7 +9,7 @@
   import SignIn from '$lib/kit/SignIn.svelte';
   let { children } = $props();
 
-  // while a key is missing every page is the setup screen; once the keys are in, the ready state, until Open Mandate
+  // While a key is missing, every page is the setup screen. With all keys, the ready state shows until Open Mandate.
   let wasSetup = $state(false);
   let ready = $state(false);
   $effect(() => {
@@ -22,18 +22,18 @@
     app.refresh();
     goto('/');
   }
-  // /?signin=1 opens the sign-in dialog (a link from anywhere)
+  // /?signin=1 opens the sign-in dialog, from a link on any page.
   $effect(() => {
     if (app.loaded && !app.signedIn && page.url.searchParams.get('signin') === '1' && !app.signin.open) app.openSignIn();
   });
-  // screens still on the earlier look load on their own, so the two stylesheets never meet
+  // Screens with the other stylesheet load it themselves. Thus the two stylesheets never apply together.
 </script>
 
 {#if app.setup || ready}
   <Shell bare><Setup {ready} onhome={home} /></Shell>
 {:else}
-  <!-- the frame shows at once; the page inside waits until Mandate knows who is looking, so it never flips from the
-       front door to a wallet. A slow answer shows the frame with grey bars, never an empty screen. -->
+  <!-- The frame shows at once. The page inside waits until Mandate knows the visitor.
+       Thus it never changes from the front door to a wallet. A slow answer shows grey bars, never an empty screen. -->
   <Shell>
     {#if app.loaded}{@render children()}
     {:else}

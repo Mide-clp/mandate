@@ -1,4 +1,4 @@
-<!-- The old address of a coin's deep dive. There is one page for a coin now: this opens it at its research. -->
+<!-- A link to a coin's research address opens the coin's page at its research. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';

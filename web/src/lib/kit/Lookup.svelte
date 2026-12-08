@@ -1,6 +1,6 @@
-<!-- The lookup: one field for a wallet address, a coin's address, a Squads address or a coin's name. A name is matched
-     against Solana coins as it is typed. A whole address is looked up as soon as it is pasted, and the field says what
-     it is (a wallet, a coin, a Squads) in the list and on the button before anything opens. -->
+<!-- The lookup: one field for a wallet, coin or Squads address, or a coin's name.
+     During typing, the field matches a name against Solana coins.
+     The field looks up a pasted address at once. It says what the address is before anything opens. -->
 <script lang="ts">
   import Credit from '$lib/research/Credit.svelte';
   import { goto } from '$app/navigation';
@@ -12,7 +12,7 @@
   import { short, usd } from '$lib/format';
 
   let { big = false, onbad, ondone }: { big?: boolean; onbad?: (said: string) => void; ondone?: () => void } = $props();
-  // said at once, before any read: nothing entered, or an address that cannot be one
+  // Said before any read: the field is empty, or the text cannot be an address.
   const EMPTY = "Enter a wallet address, a coin's address or a coin's name.";
   const NOT_ADDRESS = 'This is not a Solana address. An address is 32 to 44 letters and numbers, with no 0, O, I or l.';
   const UNREAD = 'Mandate cannot read that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.';
@@ -24,12 +24,12 @@
   let searched = $state('');
   let busy = $state(false);
   let bad = $state('');
-  // the visitor's reads for the day are used: one line under the field, and nothing opens
+  // The visitor used all reads for the day. One line shows under the field, and nothing opens.
   let spent = $state(false);
   let input: HTMLInputElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const id = $derived(big ? 'sugb' : 'sug');
-  // on a phone the big field's full placeholder does not fit beside its button
+  // On a phone, the full placeholder of the big field does not fit beside its button.
   let narrow = $state(typeof matchMedia === 'function' && matchMedia('(max-width: 480px)').matches);
   $effect(() => {
     const m = matchMedia('(max-width: 480px)');
@@ -38,8 +38,8 @@
     return () => m.removeEventListener('change', on);
   });
   const isAddr = $derived(looksLikeAddress(v.trim()));
-  // what a pasted address is: undefined while Mandate looks it up, null when the lookup got no answer
-  // a logo that does not load gives way to the coin's first letter
+  // What a pasted address is. Undefined during the lookup. Null when the lookup got no answer.
+  // When a logo does not load, the coin's first letter shows.
   const noLogo = $state<Record<string, boolean>>({});
   let what = $state<Resolved | null | undefined>(undefined);
   type Kind = { line: string; label: string; href: string };
@@ -115,12 +115,12 @@
     if (looksLikeAddress(t)) {
       if (kind) return leave(kind.href);
       if (what?.kind === 'unknown') return say(NOT_ON_SOLANA);
-      // the lookup got no answer: ask again, and say so in the list
+      // The lookup got no answer. Ask again, and say so in the list.
       if (what === null) return ask(t);
-      // still being looked up: its page opens at once and says what it is reading
+      // The lookup continues. The page opens at once and says what it reads.
       return leave(`/open/${encodeURIComponent(t)}`);
     }
-    // the names were already searched as it was typed and none matched: a short name opens its coin page, with no second search
+    // The search during typing found no match. A short name opens its coin page with no second search.
     if (searched === t && !list.length && /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(t)) return leave(coinHref(ticker(t)));
     busy = true;
     const href = await lookupHref(t);

@@ -1,6 +1,7 @@
-<!-- The team's own proposals in Squads, as Solana has them, read-only: each with its state, its signatures and who
-     signed, and "Open it in Squads". Under the suggestions for a kept team; with main, the history part of the
-     Suggestions page for a member of a team Mandate keeps no rules for. Mandate made none of them: it holds no key. -->
+<!-- The team's own proposals in Squads, read-only from Solana. Each shows its state, signatures, signers and "Open it in Squads".
+     For a kept team, the list is under the suggestions.
+     With main, it is the history part of the Suggestions page, for a team that Mandate keeps no rules for.
+     Mandate made none of these proposals, because it holds no key. -->
 <script lang="ts">
   import { ApiError } from '$lib/api';
   import { short } from '$lib/format';

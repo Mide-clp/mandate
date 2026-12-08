@@ -1,4 +1,4 @@
-<!-- Bull, base and bear: what has to be true for each, the move against the benchmark, and the chance. Never coloured. -->
+<!-- Bull, base and bear: the conditions for each, the move against the benchmark, and the chance. No colour. -->
 <script lang="ts">
   import type { ReportCall } from './api';
   import { benchWord, cases, signed, tidy } from './words';

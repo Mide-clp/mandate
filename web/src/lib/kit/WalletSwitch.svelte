@@ -1,8 +1,9 @@
-<!-- The wallet switcher at the right of the top bar, on desk and phone. It says whose coins the places
-     show and opens any other. Signed in, the menu lists Your wallet, the wallets checked (newest first, with value,
-     how many coins need the person and when), the Squads teams the wallet is a member of, a field to check another
-     wallet, and Sign out. Signed out, the wallets checked in this browser, the field, and Sign in. The menu shows only
-     values already read: opening it never starts a read. Picking a wallet opens its wallet page. -->
+<!-- The wallet switcher at the right of the top bar, on desk and phone. It says whose coins the places show.
+     Signed in, the menu lists Your wallet, the checked wallets, the wallet's Squads teams, a field and Sign out.
+     Each checked wallet shows its value, how many coins need the person, and when. The newest comes first.
+     Signed out, the menu lists the wallets checked in this browser, the field, and Sign in.
+     The menu shows only values that Mandate already read. Opening it never starts a read.
+     A click on a wallet opens its wallet page. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { goto, afterNavigate } from '$app/navigation';
@@ -28,7 +29,7 @@
   let field: HTMLInputElement | undefined = $state();
   let control: HTMLButtonElement | undefined = $state();
   let teams = $state<TeamAt[]>([]);
-  // the bar draws two controls (desk and phone); only the one on screen opens
+  // The bar draws two controls, for desk and phone. Only the control on screen opens.
   let mine = $state(false);
   const open = $derived(view.menu && mine);
   afterNavigate(() => close(false));
@@ -38,19 +39,19 @@
     mySquads.load();
     myTeams().then((t) => (teams = t), () => {});
   });
-  // Change on a page opens the menu: the control on screen takes it
+  // Change on a page opens the menu of the control on screen.
   $effect(() => {
     if (view.menu && !mine && control && control.offsetParent) mine = true;
     if (!view.menu) mine = false;
   });
 
-  // one row a wallet, keyed by its address; never the signed-in wallet, which has its own row
-  // a Squads' vault is that team's treasury, not a wallet the person checked: it is listed under Your Squads only
+  // One row for each wallet, with its address as the key. The signed-in wallet has its own row, not one here.
+  // A Squads vault is the team's treasury, not a checked wallet. Only Your Squads lists it.
   const vaults = $derived(new Set([...mySquads.list.map((s) => s.vault), ...view.teams.map((t) => t.vault ?? ''), ...teams.map((t) => t.treasury.vault ?? '')].filter(Boolean)));
   const others = $derived(view.checked.filter((c, i, all) => c.address !== app.wallet && !vaults.has(c.address) && all.findIndex((x) => x.address === c.address) === i));
   const here = $derived(view.address);
-  // Your Squads: the saved ones and the ones the wallet is a member of, with the newest check-up; then any team that
-  // keeps rules on Mandate the list does not have yet
+  // Your Squads: the saved teams and the wallet's teams, each with its newest check-up.
+  // Then each team that keeps rules on Mandate and is not yet in the list.
   type SquadsRow = { key: string; multisig: string; name: string; small: string; s: MySquad | null };
   const kept = $derived(
     view.teams.length ? view.teams : teams.map((t) => ({ id: t.id, name: t.name, multisig: t.treasury.multisig, vault_total_usd: null, line: '' }))
@@ -73,7 +74,7 @@
         s: null
       }))
   ]);
-  // one saved Squads' name field
+  // The name field of one saved Squads.
   let sNaming = $state<string | null>(null);
   async function renameSquads(s: MySquad) {
     rowMenu = null;
@@ -93,22 +94,22 @@
     saving = false;
     if (!nameSaid) sNaming = null;
   }
-  // signed in, the control names the signed-in wallet; the wallet in view is said by the line on the page (15.1)
+  // Signed in, the control names the signed-in wallet. The line on the page names the wallet in view.
   const shown = $derived(app.signedIn ? app.wallet : here);
   const name = $derived(app.signedIn ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
   const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
-  // core names an unnamed Squads "Squads 5xyh…7MfK"; the row already prints the address, so that name is dropped
+  // The core names a Squads with no name "Squads 5xyh…7MfK". The row already prints the address, so drop that name.
   const given = (n: string | null | undefined) => (!n || /^Squads \S+(…|\.\.\.)\S+$/.test(n.trim()) ? '' : n.trim());
   const needs = (n: number | null | undefined) => (n == null ? '' : n === 0 ? 'No coin needs you' : `${n} ${n === 1 ? 'coin needs' : 'coins need'} you`);
   function said(total: number | null | undefined, n: number | null | undefined, at?: string) {
-    // with no value there was no review either: the needs part waits for a read
+    // With no value, there is no review. The count of coins that need the person waits for a read.
     const known = total != null;
     const parts = known ? [total === 0 ? '$0' : total != null ? usd(total) : '', needs(n)] : ['Not read yet'];
     if (at) parts.push(`checked ${noYear(at)}`);
     return parts.filter(Boolean).join(' · ');
   }
 
-  // one checked wallet's small menu (Rename, Remove), its name field, or its removal confirmation
+  // For one checked wallet: its small menu (Rename, Remove), its name field, or its removal confirmation.
   let rowMenu = $state<string | null>(null);
   let naming = $state<string | null>(null);
   let removing = $state<string | null>(null);
@@ -168,7 +169,7 @@
     close(false);
     goto(address ? `/wallet/${encodeURIComponent(address)}` : '/');
   }
-  // Check a Squads: its own field, which opens the check-up and keeps the Squads in Your Squads
+  // Check a Squads: a field that opens the check-up and keeps the Squads in Your Squads.
   let addingSq = $state(false);
   let sqAddr = $state('');
   let sqBad = $state('');
@@ -201,7 +202,7 @@
     if (!looksLikeAddress(a)) return void (bad = 'That is not a Solana address. It is 32 to 44 letters and numbers.');
     bad = '';
     checking = true;
-    // a Squads or a coin pasted here opens its own page, as the field at the top does
+    // Like the field at the top, a pasted Squads or coin opens its own page.
     const href = await lookupHref(a).catch(() => null);
     checking = false;
     addr = '';
@@ -346,7 +347,7 @@
   .sw .w, .sw .mono { white-space: nowrap; }
   .sw .mono { font-size: 13px; }
   .sw .gl, .sw .cv { display: inline-flex; }
-  /* "Your wallet" from 1361 px; below, the glyph and address; from 861 to 1040 the address only */
+  /* From 1361 px: "Your wallet". Below: the glyph and the address. From 861 to 1040 px: the address only. */
   @media (max-width: 1360px) { .sw:not(.ph) .w.own { display: none; } }
   @media (min-width: 861px) and (max-width: 1040px) { .sw:not(.ph) .gl { display: none; } .sw:not(.ph) .w { display: none; } }
   .sw-menu .pop { display: block; width: 360px; max-height: min(72vh, 600px); overflow-y: auto; padding: 8px; }
@@ -384,7 +385,7 @@
   .pop .btn.in { background: var(--green); color: var(--on-green); border: 1px solid var(--green); border-radius: var(--r); font-weight: 600; display: flex; align-items: center; justify-content: center; width: calc(100% - 20px); height: 40px; margin: 4px 10px 8px; padding: 0 16px; }
   .sw-menu.phone .pop .btn.in { height: 48px; }
   .sheet-t { font: 600 16px var(--sans); padding: 8px 12px 0; }
-  /* on the phone the menu is a sheet from the bottom, the full width */
+  /* On a phone, the menu is a full-width sheet from the bottom. */
   .sw-menu.phone { position: static; }
   .sw-menu.phone .pop { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); top: auto; width: auto; max-height: calc(100vh - 60px - var(--bar) - 16px); z-index: 40; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px 12px; border-bottom: 0; }
   @media (min-width: 861px) { .sw-menu.phone, .sw.ph { display: none; } }

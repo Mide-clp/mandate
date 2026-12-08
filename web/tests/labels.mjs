@@ -1,5 +1,5 @@
-// Draws every coin-page picture that prints words, over the shares and values that crowd them, and fails when one
-// word sits on another or runs out of its picture. The inputs are made up here; nothing is read from a running Mandate.
+// Draws every coin-page picture with words, with shares and values that crowd them.
+// It fails when a word sits on another or goes out of its picture. The inputs are made up. Nothing comes from a running Mandate.
 // Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://localhost:5803 node tests/labels.mjs [shots dir]
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -42,7 +42,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const s = box.querySelector('svg');
       if (!s) continue;
       const vb = s.viewBox.baseVal, texts = [...s.querySelectorAll('text')].filter((t) => t.textContent.trim());
-      // the lines of one label (a g.lab) are one block; any other word is a block of its own
+      // The lines of one label (a g.lab) are one block. Each other word is its own block.
       const blocks = [...s.querySelectorAll('g.lab')].map((g) => [...g.querySelectorAll('text')]).concat(texts.filter((x) => !x.closest('g.lab')).map((x) => [x]));
       const bb = blocks.map((ts) => {
         const bs = ts.map((x) => x.getBBox()), x0 = Math.min(...bs.map((q) => q.x)), y0 = Math.min(...bs.map((q) => q.y));
@@ -53,7 +53,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
           const A = bb[i].b, B = bb[j].b;
           if (A.x + 1 < B.x + B.width && B.x + 1 < A.x + A.width && A.y + 1 < B.y + B.height && B.y + 1 < A.y + A.height) res.push(`${name}: "${bb[i].t}" sits on "${bb[j].t}"`);
         }
-      // a label never sits on a column that is not its own (the valuation picture marks its columns g.col)
+      // A label never sits on another label's column. The valuation picture marks its columns g.col.
       const cols = [...s.querySelectorAll('g.col')].map((g) => g.getBBox()), labs = [...s.querySelectorAll('g.lab')];
       labs.forEach((g, i) => {
         const A = [...g.querySelectorAll('text')].map((x) => x.getBBox()).reduce((a, q) => ({ x: Math.min(a.x, q.x), y: Math.min(a.y, q.y), r: Math.max(a.r, q.x + q.width), btm: Math.max(a.btm, q.y + q.height) }), { x: Infinity, y: Infinity, r: -Infinity, btm: -Infinity });

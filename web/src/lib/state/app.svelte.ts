@@ -3,8 +3,8 @@ import { api } from '$lib/api';
 import type { Me, Mode } from '$lib/types';
 
 export type Theme = 'day' | 'night';
-/** A flow's own words for the sign-in dialog ("Check this every hour"): what to choose, and what happens once
-    signed in. onSigned runs after sign-in; it returns the signed-in line and the next step, or null to close. */
+/** A flow's own words for the sign-in dialog, such as "Check this every hour". They say what to choose and what comes after.
+    onSigned runs after sign-in. It returns the signed-in line and the next step, or null to close. */
 export type SignInFlow = {
   kicker?: string;
   chooseSay: string;
@@ -25,7 +25,7 @@ class AppState {
   get wallet() {
     return this.me?.subject ?? null;
   }
-  /** The wallet app used to sign in ("Phantom"), kept in this browser only; the server knows the address alone. */
+  /** The wallet app of the sign-in, such as "Phantom". Only this browser keeps it. The server knows only the address. */
   walletApp = $state<string | null>(null);
   setWalletApp(name: string | null) {
     this.walletApp = name;
@@ -42,11 +42,11 @@ class AppState {
   }
 
   async refresh() {
-    // the mode first: while a copy is being set up, nothing else is asked for
+    // Read the mode first. During setup, the page asks for nothing else.
     try {
       this.mode = await api<Mode>('/api/mode');
     } catch {
-      /* the page says it could not load */
+      /* The page says that it could not load. */
     }
     if (this.mode?.mode !== 'setup') {
       try {
@@ -73,7 +73,7 @@ class AppState {
     try {
       localStorage.setItem('m-theme', this.theme);
     } catch {
-      /* private mode: the choice lasts for this page only */
+      /* Private mode: the choice lasts for this page only. */
     }
   }
 

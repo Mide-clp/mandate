@@ -1,5 +1,5 @@
-<!-- The short confirmation before Mandate forgets a checked wallet (remove-wallet): what goes, what stays, and
-     Remove or Keep it, with Keep it focused. The removal itself can be undone for 10 seconds (Undo.svelte). -->
+<!-- The confirmation before Mandate forgets a checked wallet. It says what goes and what stays.
+     It offers Remove or Keep it, with focus on Keep it. Undo.svelte can reverse the removal for 10 seconds. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { view } from '$lib/state/view.svelte';

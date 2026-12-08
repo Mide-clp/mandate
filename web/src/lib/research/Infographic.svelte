@@ -1,8 +1,8 @@
-<!-- The coin page as an infographic: a summary dashboard,
-     a numbered index, then one visual block a section: one sentence, one drawing or chart, the figures, and the detail
-     behind "Read the detail". Everything here is the shared research, the same for every visitor; "Yours" follows it
-     as a separate band (the page passes it in). Words for states only: Holds, Close, Broken; A risk, Worth a look,
-     Fine; thin, fair, strong. Nothing here names a stance, a cost or how the work was done. -->
+<!-- The coin page as an infographic: a summary dashboard, a numbered index, then one visual block for each section.
+     Each block has one sentence, one drawing or chart, the figures, and the detail behind "Read the detail".
+     All of this is the shared research, the same for every visitor. "Yours" follows it as a separate band.
+     States use these words only: Holds, Close, Broken; A risk, Worth a look, Fine; thin, fair, strong.
+     Nothing here names a stance, a cost or the method of the work. -->
 <script lang="ts">
   import '$lib/styles/coinpage.css';
   import { onMount, type Snippet } from 'svelte';
@@ -22,7 +22,7 @@
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
   const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
-  /** A figure as the page prints it: a true minus sign, and no trailing zeros on a percentage ("−0.80%" is "−0.8%", "40.0%" is "40%"). */
+  /** A figure with a true minus sign and no trailing zeros on a percentage: "−0.80%" is "−0.8%", "40.0%" is "40%". */
   const minus = (s: string) => s.replace(/^-/, '−').replace(/(\d)x\b/g, '$1 times').replace(/(?<![\d.])(\d+\.\d{2,})%/g, (_, n: string) => (Number(n) >= 10 ? Math.round(Number(n)) : Math.round(Number(n) * 10) / 10) + '%').replace(/(\d+)\.(\d*?)0+%/g, (_, i: string, f: string) => `${i}${f ? '.' + f : ''}%`);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const PERIOD: Record<string, string> = { '24h': '24 hours', '7d': '7 days', '30d': '30 days', '90d': '90 days' };
@@ -37,7 +37,7 @@
   const price = $derived(PR.usd ?? fg('price')?.value ?? null);
   const ch = $derived(PR.change_pct);
 
-  /* the conditions: the daily ones and the longer view's, both from the one read */
+  /* The conditions: the daily ones and the longer view's, both from the same read. */
   const daily = $derived(TH.conditions);
   const longer = $derived(RS.view.conditions ?? []);
   const posts = $derived<PostState[]>([
@@ -56,12 +56,12 @@
     stamp === 'holds' ? (nAll === 1 ? 'The one condition holds.' : `All ${nAll} conditions hold.`) : stamp === 'close' ? `${nClose} of ${nAll} conditions ${nClose === 1 ? 'is' : 'are'} close to breaking.` : `${nBroken} of ${nAll} conditions ${nBroken === 1 ? 'is' : 'are'} broken.`
   );
 
-  /* the tile shows the verdict's first sentence as its headline and the rest beneath it */
+  /* The tile shows the verdict's first sentence as its headline, and the rest below it. */
   const verdictHead = $derived(verdictLine.replace(/^(.*?\.)\s.*$/, '$1'));
   const verdictMore = $derived(verdictLine.slice(verdictHead.length).trim());
 
   /* the longer view */
-  /* a way is drawn by where it ends against the benchmark, not by its name: a middle case can end behind */
+  /* A case's drawing follows its end against the benchmark, not its name. A middle case can end behind. */
   const WAY: Record<string, string> = { ahead: 'Ahead', level: 'Level', behind: 'Behind' };
   const TONE: Record<string, string> = { ahead: 'bull', level: 'base', behind: 'bear' };
   const outcomeOf = (w: { name: string; outcome?: string | null }) => w.outcome ?? ({ bull: 'ahead', base: 'level', bear: 'behind' } as Record<string, string>)[w.name] ?? 'level';
@@ -83,7 +83,7 @@
   const CL = $derived(RS.claims);
   const isLess = (c: Claim) => c.challenge?.outcome === 'less_weight';
   const nFor = $derived(RS.balance.supporting), nAg = $derived(RS.balance.contradicting);
-  /* what a claim does to the score: a claim about a risk takes points off whether or not its source was opened */
+  /* The effect of a claim on the score. A claim about a risk always takes points off, even with an unopened source. */
   const effectOf = (c: Claim) => c.effect ?? (!c.counted ? 'none' : c.supports ? 'adds' : 'against');
   const EFFECT = ['adds', 'against', 'takes_off', 'none'];
   const nOut = $derived(CL.filter((c) => effectOf(c) === 'none').length), nOff = $derived(CL.filter((c) => effectOf(c) === 'takes_off').length), nLess = $derived(CL.filter((c) => effectOf(c) !== 'none' && isLess(c)).length);
@@ -112,22 +112,22 @@
   /* valuation */
   const fair = $derived(VAL.fair_value_usd), lowU = $derived(VAL.low_usd), highU = $derived(VAL.high_usd);
   const hasVal = $derived(VAL.valued !== false && fair != null && lowU != null && highU != null && price != null && highU > lowU);
-  /* not valued yet: the line says why, and the cases, bases and peers still show when the research has them */
+  /* No value yet: the line says why. The cases, bases and peers still show when the research has them. */
   const noVal = $derived(VAL.valued === false);
-  /* the new shape replaces the older summary, method lines and comparisons; they show only for a coin without it */
+  /* The summary, method lines and comparisons show only for a coin without the valuation cases. */
   const newVal = $derived(VAL.valued != null);
   const vCases = $derived((VAL.cases ?? []).filter((c) => c.display || c.target_usd != null));
   const vBases = $derived((VAL.bases ?? []).filter((b) => b.display));
   const vPeers = $derived(VAL.peers?.coins ?? []);
-  /** The deep dive this page shows: the one that finished when the research was written. */
+  /** The deep dive that this page shows: the dive that the research came from. */
   const shownDive = (v: { finished_at: string | null }) => !!v.finished_at && !!RS.written_at && Math.abs(Date.parse(v.finished_at) - Date.parse(RS.written_at)) < 60000;
   const caseLabel = (name: string, or: string) => vCases.find((c) => c.name === name)?.label || or;
-  /** A valuation sentence with its prices rounded as the picture rounds them: "$0.1646" is "$0.16". */
+  /** A valuation sentence with its prices rounded like the picture: "$0.1646" is "$0.16". */
   const priced = (t: string) => tidy(t).replace(/\$(\d+\.\d+)(?!\d)/g, (_, n: string) => usd(Number(n))).replace(/\babout (\$[\d.,]+) against \1 (when this was written|today)/g, 'about $1, the same as the price $2');
   const times = (v: number | null) => (v == null ? '' : `${v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')} times`);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
   const gap = $derived(VAL.gap_pct);
-  /* the word is about the price: a fair value under the price puts the price above it */
+  /* The word is about the price. A fair value below the price puts the price above it. */
   const vWord = $derived(({ fair: 'Close to fair value', cheap: 'Below fair value', dear: 'Above fair value' } as Record<string, string>)[VAL.word ?? ''] ?? (gap == null ? 'Fair value' : Math.abs(gap) < 10 ? 'Close to fair value' : gap < 0 ? 'Above fair value' : 'Below fair value'));
   const stepOn = $derived(vWord === 'Close to fair value' ? 2 : vWord === 'Above fair value' ? ((gap ?? 0) < -50 ? 0 : 1) : vWord === 'Below fair value' ? ((gap ?? 0) > 50 ? 4 : 3) : -1);
 
@@ -164,21 +164,21 @@
   );
   const past = $derived([...read.record.history].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
 
-  /* the price chart: one period at a time, with the band where a condition breaks when the page knows one */
+  /* The price chart shows one period at a time. It shows the band where a condition breaks, if known. */
   let range = $state('30d');
   const ranges = $derived(PR.ranges.filter((k) => (PR.series[k]?.length ?? 0) > 1));
   const rg = $derived(ranges.includes(range) ? range : (ranges[0] ?? ''));
   const floor = $derived(PR.floor?.usd ?? null);
   const chart = $derived(rg ? priceChart(PR.series[rg], { sym, period: PERIOD[rg] ?? rg, floor, label: (t) => (rg === '24h' ? String(new Date(t).getUTCHours()).padStart(2, '0') + ':00' : dd(new Date(t).toISOString())) }) : '');
 
-  /* a gauge for one condition: the limit, the side that breaks it, and where the figure is */
+  /* A gauge for one condition: the limit, the side that breaks it, and the figure. */
   function gaugeOf(lim: number, now: number, below: boolean) {
     const span = Math.abs(now - lim) || Math.abs(lim) * 0.2 || 1, lo = Math.min(lim, now) - span * 0.6, hi = Math.max(lim, now) + span * 0.6;
     const pos = (v: number) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
     const pl = pos(lim), pn = pos(now), side = (p: number) => (p < 30 ? 'le' : p > 70 ? 'ri' : '');
     return { pl, pn, bad: below ? `left:0;width:${pl}%` : `left:${pl}%;right:0`, ls: side(pl), ns: side(pn) };
   }
-  /** A condition's limit and figure on one scale, with the words for each. Before its first check the figure is the one from when the view was written. */
+  /** A condition's limit and figure on one scale, with the words for each. Before the first check, the figure is from the view. */
   function gaugeFor(c: Condition) {
     const was = c.status === 'unknown' && !c.checked_at && c.value_when_written != null;
     const now = was ? c.value_when_written : c.now, shown = was ? c.value_when_written_display : c.now_display;
@@ -188,9 +188,9 @@
   }
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
-  /** The state word of a longer-view condition not checked yet: tonight, or the day of its first check. */
+  /** The state word of a longer-view condition with no check yet: tonight, or the day of its first check. */
   const firstCheck = $derived(!longNext ? 'First check to come' : new Date(longNext).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? 'First check tonight' : `First check ${dd(longNext)}`);
-  /** What a longer-view condition says under its state. One that broke says when, and why or what has happened since. */
+  /** The words under a longer-view condition's state. A broken condition says when, and why or what happened since. */
   const longLine = (c: (typeof longer)[number], st: string) => {
     const checked = c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : 'Not checked yet.';
     if (st === 'wait') return longNext ? `Checked every night from ${dd(longNext)}.` : checked;
@@ -206,19 +206,19 @@
     return checked + (c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : '');
   };
 
-  /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
-  /** A part that is not written yet: being gathered, to come, stopped, or never asked for. Its own line says which. */
+  /* Section sentences are templates over the fields. With nothing to say, a sentence is left out and the picture leads. */
+  /** A part with no text yet: in progress, to come, stopped, or not requested. Its own line says which. */
   const pend = (k: 'research' | 'valuation') => {
     const p = read.sections[k];
     return p && p.state !== 'ready' && p.line ? p : null;
   };
-  /** The line for a part not written yet. One that is late says so, and never a time that has passed. */
+  /** The line for a part with no text yet. A late part says so, and never shows a past time. */
   const pendLine = (k: 'research' | 'valuation') => {
     const p = pend(k);
     if (!p) return '';
     return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line;
   };
-  /* nobody has asked for this coin's deep dive: the page offers the way to ask, in Yours */
+  /* Nobody asked for this coin's deep dive. Yours offers the request. */
   const neverAsked = $derived(!ways.length && read.sections.research?.state === 'none');
   $effect(() => { if (neverAsked) dives.ask(); });
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
@@ -244,7 +244,7 @@
   const storyCrowd = $derived(per ? `About 1 in ${per} Discord members is online.` : social[0] ? `${social[0].label}: ${social[0].display}.` : '');
   const storyTime = $derived(call?.due_at && Date.parse(call.due_at) > Date.now() ? `The call is marked right or wrong on ${dd(call.due_at)}.` : '');
 
-  /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
+  /* The index: the section on screen, the position on the page, and the strip after the dashboard scrolls away. */
   const has = $derived({
     what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || (noVal && (!!VAL.line || vCases.length > 0)) || (!!pend('valuation') && !pend('research')),
     holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason || news.length > 0, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
@@ -262,7 +262,7 @@
       readPct = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
       let now = '';
       for (const [id] of SECS) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160) now = id;
-      // inside Yours the index marks Yours, not the last section
+      // Inside Yours, the index marks Yours, not the last section.
       if ((document.getElementById('yours')?.getBoundingClientRect().top ?? Infinity) < 200 || innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = 'yours';
       if (now !== cur) {
         cur = now;

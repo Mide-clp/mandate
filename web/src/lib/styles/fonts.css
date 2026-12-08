@@ -1,5 +1,5 @@
-/* The three faces, self-hosted (SIL OFL 1.1; licences beside the files in /fonts). Converted from the design's
-   variable TTFs to WOFF2 with no glyph change.
+/* The three faces, self-hosted (SIL OFL 1.1). The licences are beside the files in /fonts.
+   The files are WOFF2 versions of variable TTFs, with no glyph change.
    Schibsted Grotesk: the whole interface. Literata: the verdict line, dialog titles, empty-state titles.
    Azeret Mono: wallet addresses and hashes only. */
 @font-face { font-family: 'Schibsted Grotesk'; src: url('/fonts/SchibstedGrotesk-var.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }

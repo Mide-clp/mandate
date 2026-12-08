@@ -1,13 +1,13 @@
-// The coin page's drawings.
-// Flat-shaded isometric solids: three flat tones a solid (top, left, right), an ink hairline and a hard flat shadow.
-// No gradients, blur or glow. Every function returns an SVG as text built from numbers; any word that goes into one
-// passes through esc(). A drawing never shows a number the page does not also print.
+// The coin page's drawings: flat-shaded isometric solids.
+// Each solid has three flat tones (top, left, right), an ink hairline and a hard flat shadow. No gradients, blur or glow.
+// Every function returns an SVG as text, made from numbers. Every word in an SVG goes through esc().
+// A drawing never shows a number that the page does not also print.
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 type Fam = 'g' | 's' | 'o' | 'c' | 'k';
 type Pt = [number, number];
 
-/** The kit: a box, a cylinder, a shadow under a box and one under a cylinder, in a unit grid. */
+/** The kit, on a unit grid: a box, a cylinder, and a shadow for each. */
 export function iso(u: number, ox: number, oy: number) {
   const P = (x: number, y: number, z: number): Pt => [+(ox + (x - y) * u * 0.866).toFixed(1), +(oy + (x + y) * u * 0.5 - z * u).toFixed(1)];
   const pts = (a: Pt[]) => a.map((p) => p.join(',')).join(' ');
@@ -29,9 +29,10 @@ export function iso(u: number, ox: number, oy: number) {
 type Kit = ReturnType<typeof iso>;
 
 /**
- * Where each of a set of stacked labels goes, so none sits on another. Each label wants the height of its anchor;
- * labels too close move apart both ways (keeping their order), stay within lo and hi where they can, and never come
- * closer than gap from one label's top to the next. Returns one height a label, in the order the anchors came.
+ * Places stacked labels so that none sits on another. Each label starts at the height of its anchor.
+ * Labels that are too close move apart in both directions and keep their order. They stay within lo and hi if possible.
+ * The distance from one label's top to the next is never less than gap.
+ * Returns one height for each label, in the order of the anchors.
  */
 export function column(want: number[], gap: number, lo = -Infinity, hi = Infinity): number[] {
   const ord = want.map((_, i) => i).sort((a, b) => want[a] - want[b] || a - b), y = [...want];
@@ -44,12 +45,12 @@ export function column(want: number[], gap: number, lo = -Infinity, hi = Infinit
     ord.forEach((i) => (y[i] = Math.max(lo, Math.min(hi, y[i]))));
     if (!moved) break;
   }
-  // a last pass up from the bottom and down from the top: the gap holds whatever the bounds ask
+  // A last pass up from the bottom, then down from the top. The gap wins over the bounds.
   for (let k = ord.length - 1; k >= 0; k--) y[ord[k]] = Math.min(y[ord[k]], hi, k < ord.length - 1 ? y[ord[k + 1]] - gap : Infinity);
   for (let k = 0; k < ord.length; k++) y[ord[k]] = Math.max(y[ord[k]], lo, k ? y[ord[k - 1]] + gap : -Infinity);
   return y;
 }
-/** A leader from an anchor to its label: out level with the anchor, then bending to the label's height. */
+/** A leader line from an anchor to its label. It goes out level with the anchor, then bends to the label's height. */
 const leader = (ax: number, ay: number, lx: number, ly: number) =>
   `<path class="lead" d="M${ax},${ay}${Math.abs(ly - ay) > 1 ? `H${(ax + (lx - ax) * 0.4).toFixed(1)}L${(lx - 4).toFixed(1)},${ly.toFixed(1)}` : ''}H${lx.toFixed(1)}"/>`;
 const svg = (w: number, hh: number, body: string, label: string) => `<svg class="iso" data-w="${w}" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" role="img" aria-label="${esc(label)}">${body}</svg>`;
@@ -59,7 +60,7 @@ const stack = (I: Kit, x: number, y: number, n: number, f: Fam, r = 1, t = 0.22)
   return s;
 };
 
-/** Crops each drawing under a node to what was drawn and gives it the width asked for, never wider than its place. */
+/** Crops each drawing under a node to its content. It sets the requested width, but never more than the space. */
 export function fit(node: HTMLElement) {
   const run = () =>
     node.querySelectorAll<SVGSVGElement>('svg.iso[data-w]').forEach((el) => {
@@ -79,7 +80,7 @@ export function fit(node: HTMLElement) {
   return { destroy: () => mo.disconnect() };
 }
 
-/** One form for every price on the page: two decimals from $0.10 up; under that the leading zeros and two significant digits. */
+/** One form for every price on the page. From $0.10: two decimals. Below: the leading zeros and two significant digits. */
 export const usd = (n: number) => {
   const a = Math.abs(n);
   if (!a) return '$0.00';
@@ -89,7 +90,7 @@ export const usd = (n: number) => {
 export type PostState = 'ok' | 'wait' | 'close' | 'broken' | 'unknown';
 
 export const ART = {
-  /** One coin on a plinth: ticked when everything holds. */
+  /** One coin on a plinth, with a tick when everything holds. */
   verdict: (holds: boolean) => {
     const I = iso(15, 96, 62);
     let s = I.shadow(0, 0, 4, 4, 0.5) + I.box(0, 0, 0, 4, 4, 0.5, 's') + I.box(0.5, 0.5, 0.5, 3, 3, 0.4, 's');
@@ -98,7 +99,7 @@ export const ART = {
     if (holds) s += `<path d="M${cx - 9},${cy}l6,5l12,-10" fill="none" style="stroke:var(--on-green);stroke-width:3;stroke-linecap:round"/>`;
     return svg(150, 130, s, holds ? 'A coin on a plinth, ticked' : 'A coin on a plinth');
   },
-  /** What it is: the coin at the centre and one block a category around it. */
+  /** What it is: the coin at the centre, with one block for each category around it. */
   hub: (n: number, sym: string) => {
     const I = iso(17, 150, 46);
     let s = I.shadow(0, 0, 7, 7, 0.4) + I.box(0, 0, 0, 7, 7, 0.25, 's');
@@ -116,7 +117,7 @@ export const ART = {
     const p1 = I.P(3.6, 0, a * T), p2 = I.P(0, 3.6, b * T);
     return svg(300, 230, s + `<text class="b" x="${p1[0]}" y="${p1[1] - 34}" text-anchor="middle" style="font-size:14px">Out: ${outPct.toFixed(0)}%</text><text class="b" x="${p2[0]}" y="${p2[1] - 34}" text-anchor="middle" style="font-size:14px">Locked: ${(100 - outPct).toFixed(0)}%</text>`, `${outPct.toFixed(0)}% of all ${sym} is out, the rest is locked`);
   },
-  /** Price: one block a period, up in green, down in clay. */
+  /** Price: one block for each period. Up is green, down is clay. */
   moves: (ch: Record<string, number | null | undefined>) => {
     const I = iso(16, 124, 28), ks = ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null);
     let s = I.shadow(0, 0, 8.4, 2.2, 0.4) + I.box(0, 0, 0, 8.4, 2.2, 0.2, 's'), lab = '';
@@ -128,7 +129,7 @@ export const ART = {
     });
     return svg(260, 200, s + lab, 'The price moves over a day, a week, a month and three months');
   },
-  /** Conditions: a post for each; green and capped when it holds and was checked, sand before its first check, ochre when close, a clay stump when broken. */
+  /** Conditions: one post for each. Checked and holds: green, with a cap. No check yet: sand. Close: ochre. Broken: a clay stump. */
   posts: (states: PostState[]) => {
     const I = iso(15, 60, 70), n = Math.max(1, states.length);
     let s = I.shadow(0, 0, n * 1.2 + 0.4, 2, 0.4) + I.box(0, 0, 0, n * 1.2 + 0.4, 2, 0.25, 's');
@@ -140,7 +141,7 @@ export const ART = {
     });
     return svg(Math.min(300, 60 + 24 * n), 190, s, `${states.length} conditions, each a post`);
   },
-  /** The evidence: the sources read as a pile of sheets, and the claims taken from them as blocks. */
+  /** The evidence: the sources as a pile of sheets, and their claims as blocks. */
   pile: (src: number, f: number, a: number) => {
     const I = iso(16, 104, 80);
     let s = I.shadow(0, 0, 3.2, 4.2, 0.4);
@@ -162,8 +163,8 @@ export const ART = {
     let s = I.shadow(0, 0, 18, 2.2, 0.4) + I.box(0, 0, 0, 18, 2.2, 0.2, 's');
     const hs = vals.map((v) => Math.max(0.3, (v[1] / mx) * 6.2)), at = vals.map((_, i) => I.P(0.6 + i * 4.9 + 0.85, 1.1, 0.2 + hs[i]));
     vals.forEach(([, , f], i) => (s += `<g class="col">${I.box(0.6 + i * 4.9, 0.5, 0.2, 1.7, 1.2, hs[i], f)}</g>`));
-    // each label sits over its own column; it rises above a taller column just in front of it, and above the next
-    // label when the two are too wide to sit side by side (about 7.5 px a letter at this size)
+    // Each label sits over its own column. It rises above a taller column just in front of it.
+    // It also rises above the next label when the two are too wide to fit side by side (about 7.5 px for each letter).
     const top = at.map((p, i) => (i + 1 < vals.length ? Math.min(p[1], I.P(0.6 + (i + 1) * 4.9, 0.5, 0.2 + hs[i + 1])[1] + 22) : p[1]));
     const wide = (i: number) => Math.max(usd(vals[i][1]).length * 7.5, vals[i][0].length * 6);
     for (let i = vals.length - 2; i >= 0; i--) if ((wide(i) + wide(i + 1)) / 2 + 6 > at[i + 1][0] - at[i][0] && top[i] > top[i + 1] - 34) top[i] = top[i + 1] - 34;
@@ -181,7 +182,7 @@ export const ART = {
       z += hh;
     }
     const lx = Math.max(...mids.map((m) => m[0])) + 34, ys = column(mids.map((m) => m[1]), 38);
-    // each label: a pin on its layer, a leader, a swatch in the layer's own tone, then the share and the words
+    // Each label has a pin on its layer, a leader, a swatch in the layer's tone, then the share and the words.
     const lab = shown.map(([n, pct, f], i) => `<g class="lab"><circle class="pin" cx="${mids[i][0] - 1}" cy="${mids[i][1]}" r="2"/>${leader(mids[i][0] + 2, mids[i][1], lx - 6, ys[i])}<g class="f-${f}"><rect class="r" x="${lx}" y="${(ys[i] - 10).toFixed(1)}" width="10" height="10"/></g><text class="b" x="${lx + 15}" y="${(ys[i] - 1).toFixed(1)}">${pct.toFixed(1)}%</text><text x="${lx + 15}" y="${(ys[i] + 13).toFixed(1)}">${esc(n)}</text></g>`).join('');
     return svg(300, 250, s + lab, 'Who holds ' + sym);
   },
@@ -206,7 +207,7 @@ export const ART = {
     `<svg width="40" height="44" viewBox="0 0 40 44" aria-hidden="true"><path d="M23,7l14,5v11c0,9 -6,15 -14,18c-8,-3 -14,-9 -14,-18v-11z" fill="var(--i-shadow)"/><path d="M19,3l14,5v11c0,9 -6,15 -14,18c-8,-3 -14,-9 -14,-18v-11z" fill="var(--${ok ? 'g' : 'c'}-l)" stroke="var(--i-line)"/><path d="M19,3l14,5v11c0,9 -6,15 -14,18z" fill="var(--${ok ? 'g' : 'c'}-r)" stroke="var(--i-line)"/>${ok ? '<path d="M12,19l5,5l9,-10" fill="none" stroke="var(--on-green)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`
 };
 
-/* ---------- flat charts: the page's own tokens, not the illustration families ---------- */
+/* ---------- flat charts: these use the page's own tokens, not the illustration tones ---------- */
 
 /** A half-circle dial from 0 to 100. */
 export function dial(pct: number, big: string, cap: string, tone: 'ink' | 'green' | 'amber-line' = 'ink') {
@@ -220,31 +221,31 @@ export function spark(vs: number[], w: number, hh: number) {
   const X = (i: number) => ((i / (vs.length - 1)) * (w - 6) + 3).toFixed(1), Y = (v: number) => (hh - 4 - ((v - mn) / (mx - mn || 1)) * (hh - 8)).toFixed(1);
   return `<svg viewBox="0 0 ${w} ${hh}" width="100%" height="${hh}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vs.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
-/** The call: where the coin may end against its benchmark, and the band that counts as "within". */
+/** The call: the possible end of the coin against its benchmark, and the band for "within". */
 export function bandViz(band: number, sym: string, bench: string, said: 'within' | 'ahead' | 'behind' | string = 'within') {
   const W = 360, b = Math.max(1, Math.min(18, band)), X = (p: number) => 180 + p * 8, B = esc(bench);
   const side = said === 'ahead' || said === 'behind' ? said : null;
   const zone = side === 'behind' ? [20, X(-b) - 20] : side === 'ahead' ? [X(b), 340 - X(b)] : [X(-b), b * 16];
   const label = side ? `The call is right if ${sym} ends more than ${band} points ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}` : `The call is right if ${sym} ends within ${band} points of ${bench}`;
   const on = 'font-weight="700" fill="var(--ink)"', off = 'fill="var(--ink-3)"';
-  // an edge's words are about 7 px a letter wide; each stays on its own side of the middle and inside the picture
+  // Each letter of an edge's words is about 7 px wide. The words stay on their side of the middle and inside the picture.
   const lw = `${band} points behind`.length * 7, rw = `${band} points ahead`.length * 7;
   const le = Math.max(lw + 4, Math.min(X(-b) - 6, 172)), rs = Math.min(W - 4 - rw, Math.max(X(b) + 6, 188));
   const tick = (ex: number, tx: number) => (Math.abs(ex - tx) > 6 ? `<path class="lead" d="M${ex},40L${tx},47"/>` : '');
   return `<svg viewBox="0 -3 ${W} 67" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band} points behind</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band} points ahead</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
 }
 export type Way = { name: string; chance: number; move: number };
-/** Three curves from today to the end of the period, thicker for a likelier case, with the level band shaded. */
+/** Three curves from today to the end of the period. A more likely case has a thicker curve. The level band is shaded. */
 export function fanViz(ways: Way[], o: { band: number | null; days: number; bench: string; from: string; to: string; narrow: boolean }) {
   const nar = o.narrow, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const inBand = (m: number) => o.band != null && m !== 0 && Math.abs(m) <= o.band;
   const endWord = (m: number) => (m === 0 ? 'level with ' + o.bench : (inBand(m) ? 'level, ' : '') + Math.abs(m) + ' points ' + (m > 0 ? 'ahead' : 'behind'));
   const from = (nar ? '' : 'Today, ') + o.from, to = (nar ? '' : o.days + ' days on, ') + o.to, key = o.band != null ? 'Level: within ' + o.band + ' points' : '';
-  // the band's key takes a line of its own under the dates, at every width
+  // At every width, the band's key has its own line under the dates.
   const H = 250 + (key ? 24 : 0), W = Math.max(nar ? 350 : 520, Math.ceil(x1 + 31 + Math.max(...ways.map((w) => endWord(w.move).length)) * 7.2 + 4)), ax = 242;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
   const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
-  // the end labels keep 46 px apart from top to top: two that end close together move apart both ways, each tied to its dot
+  // The end labels stay 46 px apart, top to top. Two close labels move apart in both directions, each tied to its dot.
   const ly = column(ways.map((w) => Y(w.move)), 46, 24, 204);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
     .sort((a, b) => a.chance - b.chance)
@@ -253,7 +254,7 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
     .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><g class="lab">${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<rect x="${x1 + 14}" y="${ly[i] - 10}" width="12" height="4" rx="1" fill="${col[w.name] ?? 'var(--ink)'}"/><text x="${x1 + 31}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 31}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${esc(endWord(w.move))}</text></g>`)
     .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${ax}" font-size="13" fill="var(--ink-3)">${esc(from)}</text><text x="${x1}" y="${ax}" text-anchor="end" font-size="13" fill="var(--ink-3)">${esc(to)}</text></svg>`;
 }
-/** The price over one period, with the band where a condition breaks when the page knows one. */
+/** The price over one period, with the band where a condition breaks, if known. */
 export function priceChart(pts: { t: number; v: number }[], o: { sym: string; period: string; floor: number | null; label: (t: number) => string }) {
   if (pts.length < 2) return '';
   const W = 760, H = 250, l = 8, t = 14, b = 26, vs = pts.map((p) => p.v);

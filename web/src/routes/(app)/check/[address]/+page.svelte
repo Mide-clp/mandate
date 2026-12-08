@@ -1,5 +1,5 @@
-<!-- A Squads address opens its Overview, for every visitor. An address that is a wallet, or a vault whose team is not
-     found, opens the check-up page, which says what the address is and the way on. -->
+<!-- A Squads address opens its Overview, for every visitor.
+     A wallet, or a vault with no known team, opens the check-up page. That page says what the address is and the next step. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { whatIs } from '$lib/lookup';
@@ -13,7 +13,7 @@
     const a = address;
     found = null;
     if (!looksLikeAddress(a)) return void (found = { address: a, squads: false });
-    // a vault's address waits for the layout to move the link to its Squads' address
+    // A vault address waits for the layout to change the link to its Squads address.
     whatIs(a).then(
       (r) => a === address && !(r?.kind === 'squads' && r.id && r.id !== a) && (found = { address: a, squads: r?.kind === 'squads' || !r }),
       () => a === address && (found = { address: a, squads: true })

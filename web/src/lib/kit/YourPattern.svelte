@@ -1,5 +1,6 @@
-<!-- Your pattern: on the signed-in wallet's own page only. The exit that would have made you the most on your own
-     trades of the last 6 months, how sure that is, and the coins you hold that meet it now, each with a sale to sign. -->
+<!-- Your pattern shows only on the signed-in wallet's own page.
+     It shows the exit that would have made the most on your trades of the last 6 months, and how sure that is.
+     It also shows the coins you hold that meet it now, each with a sale to sign. -->
 <script lang="ts">
   import { getPattern, type Pattern, type Hit } from '$lib/pattern';
   import { ddt } from '$lib/desk';
@@ -17,7 +18,7 @@
         if (a !== address) return;
         p = x;
         failed = false;
-        // reading the trades takes a few minutes; the pattern arrives on its own
+        // The read of the trades takes a few minutes. The pattern then shows without a reload.
         if (x.state === 'reading') timer = setTimeout(() => load(a, true), 20000);
       },
       () => { if (a === address) failed = true; }

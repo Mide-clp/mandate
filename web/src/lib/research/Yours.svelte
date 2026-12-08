@@ -1,5 +1,6 @@
-<!-- Yours: the one part of a coin's page that differs by person. What this wallet holds, the coin's place in its team's Squads treasury, whether the coin is on its
-     list, and its own questions with their answers. Everything outside this section is the same for everyone. -->
+<!-- Yours: the only part of a coin's page that is different for each person.
+     It shows what this wallet holds, the coin's place in its team's Squads treasury, and if the coin is on its list.
+     It also shows the wallet's questions and their answers. All other sections are the same for everyone. -->
 <script lang="ts">
   import { api, ApiError } from '$lib/api';
   import { limitOf, resetWords } from '$lib/limits';
@@ -18,18 +19,18 @@
   import PatternHit from './PatternHit.svelte';
 
   const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-  /** A share as the rest of the app prints it: 100%, 40%, 12.5%. */
+  /** A share, as the app prints it: 100%, 40%, 12.5%. */
   const pct = (v: number | null | undefined) => pct1(v).replace(/\.0%$/, '%');
-  /** An amount of coins: two decimals from 1, two significant figures below (0.0004 SOL, never 0 SOL). */
+  /** An amount of coins. From 1: two decimals. Below 1: two significant figures, so 0.0004 SOL never shows as 0 SOL. */
   const amt = (n: number) => n >= 1 || n === 0 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toLocaleString('en-US', { maximumSignificantDigits: 2 });
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, diveAgain = '', few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; diveAgain?: string; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; answer_sources?: AskSource[] | null; gaps?: string[] | null };
-  /** What is one wallet's own on a coin: one read, never kept, never shared. */
+  /** One wallet's own data on a coin. It comes from one read and is never kept or shared. */
   type Mine = {
     mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
-    /** When the wallet was last read from Solana, held or not. */
+    /** The time of the wallet's last read from Solana, held or not. */
     read_at?: string | null;
     treasuries?: { team_id: number | string; team_name: string; squads_address: string; amount: number | null; value_usd: number | null; share: number | null; read_at: string | null; line?: string | null }[] | null;
     asks: MyAsk[] | null; asks_today: number | null; asks_limit: number | null; anyway: { state: 'writing' | 'ready' | 'stopped' | string; asked_at: string } | null;
@@ -48,7 +49,7 @@
   const asks = $derived(mine?.asks ?? []);
   const used = $derived(mine?.asks_limit != null && mine.asks_today != null && mine.asks_today >= mine.asks_limit);
 
-  /** The coin's place in each Squads treasury the signed-in wallet is a member of. */
+  /** The coin's place in each Squads treasury of the signed-in wallet's teams. */
   type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean; tie?: string; amount?: number | null };
   let teams = $state<InTeam[] | undefined>(undefined);
   const inTeams = $derived((teams ?? []).filter((t) => t.ok && t.value != null));
@@ -73,10 +74,10 @@
         if (m !== mint) return;
         mine = x;
         onList = !!x.on_list;
-        // the one read carries the treasuries Mandate has already read; one it has not read yet is read team by team
+        // The read includes the treasuries that Mandate already read. The page reads each other treasury, one team at a time.
         if (x.treasuries?.length) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '', amount: t.amount }));
         else if (teams === undefined) loadTeams(m);
-        // an answer or a note being written arrives on its own
+        // An answer or a note in progress shows when it is ready, without a reload.
         if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
       },
       () => { if (m === mint && mine === undefined) mine = null; }
@@ -103,11 +104,11 @@
     }
     busy = false;
   }
-  /* asking for a deep dive on a coin that has none: the answer's own line says what happened */
+  /* A request for a deep dive on a coin with none. The answer's own line says what happened. */
   let diving = $state(false);
   let diveSaid = $state('');
   let queued = $state(false); // once taken, the line stands in for the button
-  /** A source's date as the page prints dates; one already in words stays as it is. */
+  /** A source's date, as the page prints dates. A date already in words stays as it is. */
   const day = (x: string) => (/^\d{4}-\d\d-\d\d/.test(x) ? dd(x) : x);
   async function dive() {
     if (diving) return;
@@ -128,7 +129,7 @@
     try {
       const sent = await api<{ status?: string; state?: string } | null>(`/api/coin/${encodeURIComponent(mint)}/asks`, { method: 'POST', body: JSON.stringify({ question: q, fresh }) });
       text = '';
-      // a question already answered today comes back done: its answer shows at once, with no wait line
+      // A question with an answer from today comes back done. Its answer shows at once, with no wait line.
       askSaid = (sent?.status ?? sent?.state) === 'done' ? '' : 'Question sent. The answer will appear here.';
       load(mint);
     } catch (e) {
@@ -279,7 +280,7 @@
   .mine .few { margin: 0 0 10px; color: var(--ink-3); }
   .dv { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .dv .left { color: var(--ink-3); font-size: 14px; }
-  /* research is fresh: the button stays in view, greyed, until it can be asked for again */
+  /* The research is fresh. The button stays in view, grey, until a new request is possible. */
   .dv .btn:disabled { background: var(--sunk); border-color: var(--rule); color: var(--ink-3); cursor: not-allowed; }
   .mine small { display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

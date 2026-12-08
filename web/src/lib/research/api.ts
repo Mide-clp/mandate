@@ -1,11 +1,11 @@
-// The research on a coin, read through Mandate's own door (/api/research/...). One research per coin, the same for
-// everyone who opens it: reading it never starts any work. A part that did not load is null and its section says so.
+// The research on a coin, through Mandate's own routes (/api/research/...). Each coin has one research, the same for everyone.
+// A read never starts any work. A part that did not load is null, and its section says so.
 import { api } from '$lib/api';
 
 const R = '/api/research/';
 const enc = encodeURIComponent;
 const get = <T>(path: string) => api<T>(R + path);
-/** A read that may fail on its own without taking the page with it. */
+/** A read that can fail alone, without a failure of the page. */
 const soft = <T>(p: Promise<T>): Promise<T | null> => p.catch(() => null);
 
 export type Subject = { id: string; identifier: string | null; name: string | null; status?: string; updated_at?: string };
@@ -41,7 +41,7 @@ export type Evidence = { id: number; component?: string | null; source_url: stri
 export type ScorePart = { points: number; max: number; why?: string };
 export type Scenario = { name: 'bull' | 'base' | 'bear' | string; probability: number | null; assumption: string; implied_change_pct: number | null; horizon_days?: number | null };
 export type ValuationText = { value_measured_in?: string; fair_value_basis?: string; market_implied?: string; gap?: string; mechanism?: string; catalysts?: string[]; comparables?: unknown[]; margin_of_safety?: string };
-/** The report's own call: the longer view, bull, base and bear, what would drop it and the valuation in words. */
+/** The report's call: the longer view, bull, base and bear, what would end it, and the valuation in words. */
 export type ReportCall = { direction?: string | null; benchmark?: string | null; horizon_days?: number | null; invalidation?: string | null; what_market_misses?: string | null; scenarios?: Scenario[] | null; valuation?: ValuationText | null };
 export type Report = {
   id: string; created_at: string; summary: string | null; thesis: string | null; counter_thesis: string | null; confidence: number | null;

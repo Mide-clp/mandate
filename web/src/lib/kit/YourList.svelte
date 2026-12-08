@@ -1,6 +1,7 @@
-<!-- Your list: the coins the signed-in wallet added and does not hold. Each row is the coin, when it was added and at
-     what price, the move since, and its note's state. The field adds a coin by address, ticker or name; "Remove"
-     takes one off. Mandate never adds a coin itself. Prop: onchange(count), told when the list changes size. -->
+<!-- Your list: the coins that the signed-in wallet added and does not hold. Mandate never adds a coin.
+     Each row shows the coin, the date and price of the add, the move since, and the note's state.
+     The field adds a coin by address, ticker or name. "Remove" takes a coin off.
+     Prop: onchange(count) runs when the size of the list changes. -->
 <script lang="ts">
   import { notes } from '$lib/notes.svelte';
   notes.ask();

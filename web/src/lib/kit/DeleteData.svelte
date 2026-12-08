@@ -1,5 +1,6 @@
-<!-- Delete my data: the button and its confirmation, the same on More and in the wallet menu. Signed in only. Mandate
-     deletes the person's sign-ins and their list and signs them out; a team's rule changes and notes on coins stay. -->
+<!-- Delete my data: the button and its confirmation, on More and in the wallet menu. Signed in only.
+     Mandate deletes the person's sign-ins and list, and signs the person out.
+     A team's rule changes and the notes on coins stay. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, send, ApiError } from '$lib/api';
@@ -7,7 +8,7 @@
   import { view } from '$lib/state/view.svelte';
   import Dialog from './Dialog.svelte';
 
-  /** button: draw the Delete my data button; without it, the dialog opens when open is set (the wallet menu). */
+  /** button: draw the Delete my data button. Without it, the dialog opens when open is set (the wallet menu). */
   let { button = true, open: dlg = $bindable(false) }: { button?: boolean; open?: boolean } = $props();
   let busy = $state(false);
   let err = $state('');
@@ -45,7 +46,7 @@
 {/if}
 
 <style>
-  /* the dialog can open from the wallet menu inside the top bar, whose button rules would otherwise win */
+  /* The dialog can open from the wallet menu in the top bar. These rules must win over the bar's button rules. */
   .dacts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
   .dacts .btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border-radius: var(--r); font: 600 15px var(--sans); cursor: pointer; width: auto; }
   .dacts .keep { background: var(--sheet); color: var(--ink); border: 1px solid var(--ink); }

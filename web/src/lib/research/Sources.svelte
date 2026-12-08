@@ -1,5 +1,5 @@
-<!-- Where it all comes from: the community numbers, every source Mandate used and how many it opened itself, what it
-     could not read, and where to see the coin and the project elsewhere. -->
+<!-- The sources: the community numbers, every source Mandate used, and how many it opened.
+     It also lists what Mandate could not read, and other places that show the coin and the project. -->
 <script lang="ts">
   import type { RecordRead, Part } from './read';
   import { plainGaps, safeUrl } from './words';

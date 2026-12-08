@@ -1,7 +1,8 @@
-<!-- Add a coin: one field for a coin's address, ticker or name, with suggestions as it is typed. The coin goes on Your
-     list. When the coin has no shared research yet, or it is old, the field offers "Research it now", which takes one
-     of the wallet's deep dives for the day, and says how many are left. Signed in only: the pages that show it are the
-     signed-in wallet's own. Prop: onadded(list), told the list as it stands after an add. -->
+<!-- Add a coin: one field for a coin's address, ticker or name, with suggestions during typing.
+     The coin goes on Your list. Only a signed-in wallet's own pages show this field.
+     When the coin has no shared research, or old research, the field offers "Research it now".
+     That uses one of the wallet's deep dives for the day. The field says how many dives are left.
+     Prop: onadded(list) gets the list after each add. -->
 <script lang="ts">
   import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
@@ -23,17 +24,17 @@
   const sentence = (e: unknown, plain: string) => (e instanceof ApiError && e.sentence ? e.sentence : plain);
   /** A price as the coin page's head prints it. */
   const at = (v: number) => (v >= 1 ? '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$' + Number(v.toPrecision(4)));
-  // the added coin's research in depth, read after it is added; until read (or when it cannot be), nothing is offered
+  // The added coin's research in depth, read after the add. Until the read succeeds, the field offers nothing.
   let deep = $state<{ state: string; at: string | null } | null>(null);
-  /** GET /api/coin/{q}/dive: none, queued, running or done, with researched_at. Read as the coin page's section is. */
+  /** GET /api/coin/{q}/dive: none, queued, running or done, with researched_at. The coin page reads it the same way. */
   const readDeep = (mint: string) =>
     api<{ state: string; researched_at?: string | null }>(`/api/coin/${encodeURIComponent(mint)}/dive`).then(
       (d) => ({ state: d.state === 'done' ? 'ready' : d.state, at: d.researched_at ?? null }),
       () => null
     );
-  // offered only once the coin's research is read: none yet, stopped, or older than three days
+  // Offer it only after the research read: when there is none, it stopped, or it is older than three days.
   const worth = $derived(!!deep && wantsDive(deep));
-  // fresh research: the button shows greyed with the count, and when it can be asked again
+  // Fresh research: the button is grey, with the count and the time of the next possible request.
   const again = $derived(deep ? diveAgainWords(deep) : '');
   const name = (r: ListRow) => r.symbol || short(r.mint);
 
@@ -47,7 +48,7 @@
     diveSaid = x.line;
     diving = false;
   }
-  // suggestions under the field, as the lookup gives them: Solana coins matching what is typed, best first
+  // The lookup's suggestions under the field: Solana coins that match the text, best first.
   let sugs = $state<Match[]>([]);
   let hi = $state(0);
   let sugOpen = $state(false);
@@ -86,7 +87,7 @@
       const l = await addToList(q);
       last = l;
       onadded?.(l);
-      // the coin just added: the one row that was not there before, else the one the suggestion named
+      // The added coin is the new row. If there is no new row, it is the coin the suggestion named.
       added = l.rows.find((r) => !had.has(r.mint)) ?? l.rows.find((r) => r.mint === q || (!!sym && r.symbol === sym)) ?? null;
       coin = '';
       deep = null;

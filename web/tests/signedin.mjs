@@ -1,9 +1,9 @@
-// Signed-in check: what a signed-in wallet sees. The app has no operator pages: /admin is the not-found page for every
-// wallet, and no page names one. Run against the built app:
+// Signed-in check: what a signed-in wallet sees. The app has no operator pages.
+// /admin is the not-found page for every wallet, and no page links to one. Run against the built app:
 //   node tests/signedin.mjs            (MANDATE_URL, default http://127.0.0.1:8803)
-// The session is a stand-in made here (a wallet whose session still says role "admin", then one that does not), so the
-// check needs no wallet and signs nothing. It fails when "Running Mandate" shows anywhere, when /admin is anything but
-// the not-found page, when the bar still offers "Sign in", or a page stops with an error or scrolls sideways.
+// The session is a stand-in: first with role "admin", then without. The check needs no wallet and signs nothing.
+// It fails when "Running Mandate" shows, when /admin is not the not-found page, or when the bar offers "Sign in".
+// It also fails when a page stops with an error or scrolls sideways.
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url);
 const { chromium } = require('playwright');

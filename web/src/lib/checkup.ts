@@ -1,7 +1,7 @@
-// The public check-up: types for the core's report (core/internal/checkup/report.go, the signing grade from
-// core/internal/setup/setup.go) and the client for its routes (core/internal/api/checkups.go). Public, no sign-in.
-// The verdict, the four lines and the part grades are the core's words; the page prints each figure through
-// format.ts and opens it where it came from ({facts_base}facts/{id}).
+// The public check-up needs no sign-in. This file holds the types of the core's report and the client for its routes.
+// See core/internal/checkup/report.go, core/internal/setup/setup.go and core/internal/api/checkups.go.
+// The verdict, the four lines and the part grades are the core's words.
+// The page prints each figure through format.ts. Each figure opens its source ({facts_base}facts/{id}).
 import { dayUsed, api, send, ApiError } from '$lib/api';
 import type { FactFull } from '$lib/types';
 import { usd, pct, tokens, num, months } from '$lib/format';
@@ -79,8 +79,7 @@ export type Runway = {
   note: string;
   retry: boolean;
 };
-/** A named market day. The core says so until the market days are read; the loss and moves are optional
- *  here until it gives them. */
+/** A named market day. The loss and the moves are optional because the core can send the day before it reads them. */
 export type MarketDay = {
   id: string;
   date: string;
@@ -89,7 +88,7 @@ export type MarketDay = {
   grade: Grade | 'days';
   grade_words: string;
   sentence: string;
-  /** The percent lost, the value after the day and the dollars lost; each opens its working. */
+  /** The percent lost, the value after the day and the dollars lost. Each figure opens its working. */
   fall?: Figure | null;
   after?: Figure | null;
   lost?: Figure | null;
@@ -165,7 +164,7 @@ export type CheckupView = {
   facts_base: string;
   created_at: string;
   finished_at: string | null;
-  /** The maker's browser; Share is the live share link, maker only. */
+  /** Only the maker's browser has this. Share is the live share link. */
   mine: boolean;
   /** the maker, or a signed-in member of the kept team it is of, can share it */
   can_share?: boolean;
@@ -174,8 +173,8 @@ export type CheckupView = {
 };
 
 // ---- the client ----
-// The maker keeps the secret the core hands back once, in this browser only: it lets them share the report, see its
-// views and stop sharing it.
+// The core gives the maker a secret one time. This browser keeps it, and no other place does.
+// With the secret, the maker can share the report, see its views and stop the sharing.
 export const MAKER_HEADER = 'X-Checkup-Maker';
 const makerKey = (id: string) => `m-checkup-maker:${id}`;
 function makerSecret(id: string): string | null {
@@ -207,11 +206,11 @@ export async function startCheckup(address: string, monthlySpend?: number): Prom
 export async function getCheckup(id: string): Promise<CheckupView> {
   return api<CheckupView>(`/api/checkups/${enc(id)}`, { headers: maker(id) });
 }
-/** A shared check-up, as anyone with its link sees it (each open counts one view). */
+/** A shared check-up, as anyone with its link sees it. Each open counts one view. */
 export async function getShared(token: string): Promise<CheckupView> {
   return api<CheckupView>(`/api/shares/${enc(token)}`);
 }
-/** Reads one part again (signing, money or runway); the check-up goes back to working. */
+/** Reads one part again (signing, money or runway). The check-up then shows as working. */
 export async function retryPart(id: string, part: string) {
   await api(`/api/checkups/${enc(id)}/retry?part=${enc(part)}`, { method: 'POST', headers: maker(id) });
 }
@@ -224,7 +223,7 @@ export async function stopSharing(id: string) {
 export async function getFact(base: string, id: number): Promise<FactFull> {
   return api<FactFull>(`${base}facts/${id}`);
 }
-/** The newest check-up of a Squads (or its vault, or a wallet), by anyone: GET /api/checkups/latest. Null when there is none. */
+/** GET /api/checkups/latest: the newest check-up of a Squads, its vault or a wallet, by any person. Null when none. */
 export type Latest = { id: string; at: string; status: string; address: string; kind: string };
 export const latestCheckup = (address: string) =>
   api<Latest>(`/api/checkups/latest?address=${enc(address)}`).catch((e) => {
@@ -233,8 +232,8 @@ export const latestCheckup = (address: string) =>
   });
 export const factsBase = (id: string) => `/api/checkups/${enc(id)}/`;
 
-/** False while the copy cannot read Solana (/api/mode's checkup.reads_addresses): the front door says so before
- *  anything is pasted. */
+/** False while the copy cannot read Solana (/api/mode, checkup.reads_addresses).
+ *  Then the front door says so before a person pastes an address. */
 export function readsAddresses(mode: unknown): boolean {
   const c = (mode as { checkup?: Record<string, unknown> } | null)?.checkup;
   return !c || c.reads_addresses !== false;
@@ -245,7 +244,7 @@ export const NOT_READING = {
   line: 'Mandate cannot check addresses right now.',
   sub: 'Try again later. Nothing was saved.'
 };
-/** Reads a check-up until it is ready or could not finish, calling on() with each view. Returns a stop function. */
+/** Reads a check-up until it is ready or fails. It calls on() with each view and returns a stop function. */
 export function follow(id: string, on: (v: CheckupView) => void, onError: (e: unknown) => void, read: (id: string) => Promise<CheckupView> = getCheckup): () => void {
   let stopped = false, timer: ReturnType<typeof setTimeout> | undefined;
   const tick = async () => {
@@ -266,12 +265,11 @@ export function follow(id: string, on: (v: CheckupView) => void, onError: (e: un
 }
 
 // ---- reading a report ----
-/** The figure's own fact, the one its dotted underline opens (the core lists it first). */
+/** The fact that the figure's dotted underline opens. The core lists it first. */
 export const fid = (f: Figure | null | undefined) => f?.fact_ids?.[0] ?? null;
-/** A figure printed by format.ts in the house precision. */
 export function fv(f: Figure | null | undefined): string {
   if (!f) return '';
-  // the core prints every figure in the house precision; format.ts covers a figure without its words
+  // The core prints every figure in the house precision. format.ts prints a figure that has no words.
   if (f.display) return f.display;
   if (f.value == null) return '';
   const v = f.value;
@@ -296,7 +294,7 @@ export function fv(f: Figure | null | undefined): string {
 /** An estimate: "about 1.8%", "about $4,480" (three significant figures). */
 export function about(f: Figure | null | undefined): string {
   const t = fv(f);
-  // never "about under" nor "about almost nothing": a bound or a word passes through
+  // A bound or a word stays as it is. This prevents "about under" and "about almost nothing".
   if (!t || /^(about|under) |^(almost nothing|nothing)$/.test(t)) return t;
   if (f?.unit === 'usd' && f.value != null && !f.display) {
     const v = f.value, p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(v) || 1)) - 2));
@@ -312,7 +310,7 @@ export const fixShown = (r: Report) => r.fix.status === 'ready' || r.fix.status 
 export function joinAnd(xs: string[]) {
   return xs.length < 2 ? (xs[0] ?? '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 }
-/** The five reads, before the core has listed them. */
+/** The five reads, shown before the core lists them. */
 export const READS: Read[] = [
   { step: 'reading_address', title: 'Find the address on Solana', detail: 'Is it a Squads, a Squads treasury or a wallet?', state: 'now' },
   { step: 'reading_balances', title: 'List what it has', detail: 'SOL and every token', state: 'later' },
@@ -321,22 +319,22 @@ export const READS: Read[] = [
   { step: 'market_days', title: 'See what 2 bad market days would do to what it has', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
 ];
 
-/** A Solana address as the front door checks it before sending: 32 to 44 letters and numbers, no 0, O, I or l. */
+/** The front door checks an address before it sends it: 32 to 44 letters and numbers, with no 0, O, I or l. */
 export const looksLikeAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export { ApiError };
 
-/* The front door's one box takes three kinds: a coin by its ticker (2 to 10 letters, a
-   leading $ allowed), an address (asked of GET /api/resolve before it opens anything), or neither. */
+/* The front door's box takes a ticker (2 to 10 letters, with an optional leading $), an address, or neither.
+   GET /api/resolve identifies an address before anything opens. */
 export type Pasted = '' | 'coin' | 'address' | 'bad';
 export const pastedKind = (v: string): Pasted =>
   !v ? '' : looksLikeAddress(v) ? 'address' : /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(v) ? 'coin' : 'bad';
 export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
-/** The coin page (M4, /coin/{ticker or mint}) is built: the front door offers JUP as an example. */
+/** The front door offers JUP as an example of the coin page (/coin/{ticker or mint}). */
 export const COIN_PAGE = true;
 /** Whether the last lookup was refused because the visitor's reads for the day are used. */
 export const lookups = { spent: false };
 export type Resolved = { kind: 'squads' | 'vault' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string; symbol?: string; name?: string };
-/** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
+/** What an address is. Null when the core cannot say, for example with no answer. Then the check-up finds out. */
 export async function resolve(q: string): Promise<Resolved | null> {
   try {
     const r = await api<Resolved>(`/api/resolve?q=${encodeURIComponent(q)}`);

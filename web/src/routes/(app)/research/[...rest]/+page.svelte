@@ -1,5 +1,5 @@
-<!-- Addresses under /research that have moved. A coin's research is on its one page; the list of deep dives is on
-     Research. Any other address is no page. -->
+<!-- Other addresses under /research. A coin's research is on its page. The list of deep dives is on Research.
+     Any other address is not a page. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';

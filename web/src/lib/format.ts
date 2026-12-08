@@ -1,7 +1,7 @@
 // How Mandate prints numbers, money, times and addresses. Times are UTC, as the core writes them.
 
-// Money as people write it, the core's reading.Money: $16.0 billion, $24.6 million, commas and no cents from $100,
-// cents from $1, two significant figures under a dollar ($0.048).
+// Money as people write it, the same as the core's reading.Money: $16.0 billion, $24.6 million.
+// From $100: commas and no cents. From $1: cents. Under $1: two significant figures ($0.048).
 const MINUS = String.fromCharCode(0x2212);
 const money = (n: number) => {
   const a = Math.abs(n), sign = n < 0 ? MINUS : '';
@@ -13,29 +13,29 @@ const money = (n: number) => {
 };
 /** Money in the size's precision: $16.0 billion, $1.2 million, $1,227, $21.92, $0.048. */
 export const usd = (n: number | null | undefined) => (n == null ? '' : money(n));
-/** How many times, as the core's reading.Times: "1 time", "2 times", "1.5 times". */
+/** The same as the core's reading.Times: "1 time", "2 times", "1.5 times". */
 export const times = (n: number) => {
   const s = String(Number(n.toFixed(2)));
   return s === '1' ? '1 time' : `${s} times`;
 };
-/** A runway in months, as the core's reading.Months: "11.2 months", "under a week" below 0.1 months. */
+/** A runway in months, the same as the core's reading.Months: "11.2 months". Below 0.1 months: "under a week". */
 export const months = (n: number | null | undefined, fixed = true) => {
   if (n == null) return '';
   if (n >= 0 && n < 0.1) return 'under a week';
   const s = fixed ? n.toFixed(1) : String(Number(n.toFixed(1)));
   return s === '1' || s === '1.0' ? `${s} month` : `${s} months`;
 };
-/** The same rule; kept as a name for small costs such as AI fees. */
+/** The same rule, with a name for small costs such as AI fees. */
 export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
-/** A token amount as the core prints it (suggest.FewTokens): cut down, never rounded up, so a sale and its minimum
- *  read the same on every screen ("19,315 JUP"): whole tokens from 1,000, two decimals below. */
+/** A token amount, the same as the core's suggest.FewTokens: "19,315 JUP". The amount is cut down, never rounded up.
+ *  Thus a sale and its minimum read the same on every screen. From 1,000: whole tokens. Below: two decimals. */
 export const tokens = (n: number | null | undefined) => {
   if (n == null) return '';
   if (n >= 1000) return Math.floor(n).toLocaleString('en-US');
   return (Math.floor(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 };
-/** A share as a percent: `digits` decimals from 1% (1 by default), 2 under 1%, "under 0.01%" below that. */
+/** A share as a percent. From 1%: `digits` decimals (default 1). Under 1%: 2 decimals. Below 0.01%: "under 0.01%". */
 export const pct = (share: number | null | undefined, digits = 1) => {
   if (share == null) return '';
   const p = share * 100, a = Math.abs(p), sign = p < 0 ? MINUS : '';
@@ -44,7 +44,7 @@ export const pct = (share: number | null | undefined, digits = 1) => {
   return sign + a.toFixed(a < 1 ? Math.max(2, digits) : digits) + '%';
 };
 
-/** An address in its short form, Abc1…xYz2 (one way everywhere, as the core's checkup.Short). The full form is never printed in the interface. */
+/** An address in its short form, Abc1…xYz2, the same as the core's checkup.Short. The interface never prints the full form. */
 export const short = (a: string | null | undefined) => (!a ? '' : a.length <= 11 ? a : a.slice(0, 4) + '…' + a.slice(-4));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -61,7 +61,7 @@ export const day = (iso: string | Date | null | undefined) => {
   return t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
 };
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "3 December 2026", the date as sentences print it. A date already in words passes through. */
+/** "3 December 2026", the date in sentences. A date that is already in words stays as it is. */
 export const longDay = (iso: string | Date | null | undefined) => {
   if (!iso) return '';
   if (typeof iso === 'string' && !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso;
@@ -102,7 +102,7 @@ export const initials = (label: string) =>
     .toUpperCase();
 
 /** "every hour", "every 30 minutes": how often the rules are checked. */
-/** A rule with no reading yet: when its first check comes, from how often Mandate checks. */
+/** For a rule with no reading: the time of its first check, from how often Mandate checks. */
 export const firstCheck = (minutes?: number | null) => (!minutes || minutes === 60 ? 'First check within the hour' : minutes % 60 === 0 ? `First check within ${minutes / 60} hours` : `First check within ${minutes} minutes`);
 export const every = (minutes: number | null | undefined) => (!minutes || minutes === 60 ? 'every hour' : minutes % 60 === 0 ? `every ${minutes / 60} hours` : `every ${minutes} minutes`);
 
@@ -122,8 +122,8 @@ export const sourceName: Record<string, string> = { coingecko: 'CoinGecko', sola
 /** An unknown value: "Not known", never "n/a". */
 export const NOT_KNOWN = 'Not known';
 
-/** A figure in days under one day reads in hours, as core/internal/reading.Hours says it:
- *  "about 2 hours", "about 1 hour", "under an hour"; null from one day up, where it stays in days. */
+/** A figure under one day, in hours, the same as core/internal/reading.Hours: "about 2 hours", "under an hour".
+ *  Null from one day up, because those figures stay in days. */
 export const hoursOf = (days: number): string | null => {
   if (days < 0 || days >= 1) return null;
   const h = Math.round(days * 24);
@@ -132,6 +132,6 @@ export const hoursOf = (days: number): string | null => {
   return h === 1 ? 'about 1 hour' : `about ${h} hours`;
 };
 
-/** A reading exactly at its limit (it prints the same as the limit): "Right at your limit: 40.0%, and your limit is 40%",
- *  never "0.0% ... to spare". */
+/** A reading that prints the same as its limit: "Right at your limit: 40.0%, and your limit is 40%".
+ *  This prevents "0.0% ... to spare". */
 export const atLimit = (now: string, limit: string) => `Right at your limit: ${now}, and your limit is ${limit}`;

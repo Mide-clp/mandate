@@ -1,5 +1,5 @@
-<!-- Overview: what the coin is, what kind of coin, and its headline numbers, each with its source. A set of numbers
-     from CoinGecko is credited in CoinGecko's own words; numbers from elsewhere say where they are from. -->
+<!-- Overview: what the coin is, its kind, and its headline numbers, each with its source.
+     CoinGecko numbers get CoinGecko's own credit words. Other numbers name their source. -->
 <script lang="ts">
   import type { Overview, Part } from './read';
   import { creditOf, otherSources } from './read';
@@ -8,7 +8,7 @@
   import Credit from './Credit.svelte';
 
   let { overview, part, sym }: { overview: Overview; part: Part | null; sym: string } = $props();
-  // the price has its own section; the place among all coins is said under the market cap
+  // The price has its own section. The rank among all coins shows under the market cap.
   const market = $derived(overview.figures.filter((f) => creditOf(f.source) && f.display && f.key !== 'price' && f.key !== 'rank'));
   const other = $derived(overview.figures.filter((f) => !creditOf(f.source) && f.display));
   const at = $derived(overview.figures.map((f) => f.at).filter(Boolean).sort().at(-1) ?? null);

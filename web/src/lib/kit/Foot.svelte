@@ -1,5 +1,5 @@
-<!-- The line under every page. The credit is one of the forms CoinGecko's attribution guide gives, linked; the credit
-     for a set of numbers also sits beside those numbers on the pages that show them. -->
+<!-- The line under every page. The credit uses a linked form from CoinGecko's attribution guide.
+     Pages that show CoinGecko numbers also put a credit beside them. -->
 <script lang="ts">
   let { extra = '' }: { extra?: string } = $props();
 </script>

@@ -1,5 +1,5 @@
-<!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
-     filtered in code before any research; one line says how many are not researched and why. -->
+<!-- Your coins: the holdings of one wallet, signed in or entered. Mandate reads them from Solana.
+     Code filters the holdings before any research. One line says how many have no research and why. -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import AnotherAddress from './AnotherAddress.svelte';
@@ -24,18 +24,18 @@
   import { getList } from '$lib/list';
   import type { St } from './icons';
 
-  // treasury: the name of the Squads whose treasury this is (the page is then that team's Treasury research, under its
-  // team bar): the words say treasury, and the address does not become the wallet in view
-  // squads: the Squads address the treasury is read by (its coins then carry the tie to a rule or a proposal)
+  // treasury: the name of the Squads that owns this treasury. The page is then the team's Treasury research.
+  // With it, the words say "treasury", and the address does not become the wallet in view.
+  // squads: the Squads address of the treasury. With it, each coin shows its tie to a rule or a suggestion.
   let { address, mine = false, treasury = '', squads = '' }: { address: string; mine?: boolean; treasury?: string; squads?: string } = $props();
   const W = $derived(treasury ? 'treasury' : 'wallet');
-  /** The core's sentences are about a wallet; for a treasury they say so. */
+  /** The core's sentences are about a wallet. For a treasury, they say "treasury". */
   const tw = (t: string | null | undefined) => (!t || !treasury ? (t ?? '') : t.replace(/\b([Tt]his|[Tt]he|[Yy]our) wallet\b/g, (_m, a: string) => `${a.toLowerCase() === 'your' ? (a[0] === 'Y' ? 'This' : 'this') : a} treasury`).replace(/\bwallets\b/g, 'treasuries'));
   let d = $state<HoldingsPage | null>(null);
   let err = $state('');
-  // the visitor's reads for the day are used: said plainly, with the time they come back
+  // The visitor used all reads for the day. The page says so, with the time they come back.
   let spent = $state(false);
-  // the address is not one (the core says so), and a read that is taking over 3 seconds
+  // The core says that the address is not valid. A read takes more than 3 seconds.
   let notAddress = $state(false);
   let slow = $state(false);
   let slowT: ReturnType<typeof setTimeout> | undefined;
@@ -45,7 +45,7 @@
     (squads ? getTreasuryCoins(squads) : getHoldings(a, first ? lastVisit(a) : null)).then(
       (r) => {
         if (a !== address) return;
-        // the lists can come as null; a row is keyed by its coin, so no answer can leave one off or stop the page
+        // The lists can be null. The coin is the key of each row, so no answer can drop a row or stop the page.
         r.judged ??= [];
         r.listed ??= [];
         d = r;
@@ -61,7 +61,7 @@
         if (a !== address) return;
         spent = dayUsed(e);
         notAddress = e instanceof ApiError && e.status === 400;
-        // a wallet that could not be read is still the one in view: the bar names it and the menu keeps it, not read yet
+        // A wallet that failed to read stays in view. The bar names it, and the menu keeps it as not read yet.
         if (!notAddress && !mine && !treasury) (view.enter(a), view.remember(a, null, null));
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
@@ -93,7 +93,7 @@
       const [st, word] = REVIEW[r.review.status];
       return { st, word, line: r.review.line, needs: st === 'broken', look: st === 'out' };
     }
-    // until the daily review is written, the status follows the note's conditions
+    // Before the daily review exists, the status follows the note's conditions.
     if (r.worst === 'broken') return { st: 'broken', word: 'Needs you', line: r.tally, needs: true, look: false };
     if (r.worst === 'out') return { st: 'out', word: 'Worth a look', line: r.tally, needs: false, look: true };
     if (r.worst === 'unknown') return { st: 'unknown', word: 'Could not check', line: r.tally, needs: false, look: false };
@@ -101,7 +101,7 @@
   }
 
   const P = $derived(treasury ? 'This treasury' : mine ? 'Your wallet' : 'This wallet');
-  // Your list is the signed-in wallet's own, so the tabs show only on its own page
+  // Your list belongs to the signed-in wallet. Thus the tabs show only on that wallet's page.
   const tab = $derived(mine && page.url.searchParams.get('tab') === 'list' ? 'list' : 'hold');
   let listed = $state<number | null>(null);
   $effect(() => { if (mine && listed === null) getList().then((l) => (listed = l.rows.length), () => {}); });
@@ -110,7 +110,7 @@
     const x = d;
     const all = (x.judged ?? []).map((r) => ({ r, s: status(r, x) }));
     const ord = (s: Status) => (s.needs ? 0 : s.look ? 1 : 2);
-    // a coin tied to a broken rule or a waiting proposal comes first
+    // A coin with a broken rule or an open suggestion comes first.
     return all.sort((a, b) => Number(!!b.r.tie) - Number(!!a.r.tie) || ord(a.s) - ord(b.s) || (b.r.value_usd ?? 0) - (a.r.value_usd ?? 0));
   });
   const n = $derived(rows.length);
@@ -119,16 +119,16 @@
   const look = $derived(rows.filter((x) => x.s.look));
   const writing = $derived(rows.filter((x) => x.s.word === 'Writing the note').length);
   const total = $derived(d?.counts?.total ?? d?.total_of ?? 0);
-  /** Every coin with a price: the researched, the shown and the left out. */
+  /** Every coin with a price: with research, shown, and left out. */
   const priced = $derived(d ? [...d.judged, ...d.listed, ...(d.left_out ?? [])].filter((r) => r.value_usd != null && r.value_usd > 0) : []);
-  /** What the wallet is worth: every priced coin counted (never less than the total Mandate gives). */
+  /** The value of the wallet: the sum of every coin with a price. It is never less than Mandate's total. */
   const worth = $derived(d ? Math.max(d.total_usd ?? 0, priced.reduce((t, r) => t + (r.value_usd ?? 0), 0)) : 0);
-  // a wallet someone checked goes at the top of the switcher's list, with what its page says now
+  // A checked wallet goes to the top of the switcher's list, with the current words of its page.
   $effect(() => {
     if (d && !mine && !treasury && d.state !== 'unavailable') { const [a, w, n] = [address, priced.length || total === 0 ? worth : null, needs.length]; untrack(() => view.remember(a, w, n)); }
   });
   const shareOf = (v: number | null | undefined) => (v != null && worth > 0 ? v / worth : null);
-  /** The left out, coins worth researching by value first, then by value. */
+  /** The coins left out. Coins with enough value for research come first. Then the order is by value. */
   const leftOut = $derived.by(() => {
     const min = d?.rules?.min_value ?? 10;
     const big = (v: number | null) => ((v ?? 0) >= min ? 0 : 1);
@@ -138,11 +138,11 @@
   const loBig = $derived(leftOut.filter((o) => (o.value_usd ?? 0) >= minValue));
   const loRest = $derived(leftOut.filter((o) => (o.value_usd ?? 0) < minValue));
   let loOpen = $state(false);
-  /** Every coin in the wallet is left out: the list is the page, so it is open and the count sentence is not repeated. */
+  /** Every coin in the wallet is left out. The list is then the page, so it is open, and the count sentence shows once. */
   const allLeft = $derived(!!d && !rows.length && !d.listed.length && !!d.left_out?.length);
   let loAll = $state(false);
   const loShown = $derived(loBig.length && !loAll ? loBig : leftOut);
-  /** A row's reason with its own figures only: the thresholds are said once, above the list. */
+  /** A row's reason, with only its own figures. The thresholds show once, above the list. */
   const own = (t: string) => t.replace(/, under \$?[\d,]+/g, '').replace(/; /g, ', ');
   const canAnyway = (o: { anyway: boolean }) => o.anyway;
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
@@ -166,13 +166,13 @@
   });
   const sub = $derived.by(() => {
     if (!d || withNote.length === n) return '';
-    // while Mandate writes no new notes, its own sentence takes the place of any invitation or wait
+    // While Mandate writes no new notes, its sentence replaces any invitation or wait.
     if (notes.closed && !writing) return `The facts on each coin are ready now. ${notes.closed}`;
     if (d.state === 'limit') return 'Mandate has written all the notes it writes in a day. New notes start again after midnight UTC. The facts on every coin are ready now.';
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
-    // the wallet's own line (the day's limit, say) takes the place of the invitation to open a coin
+    // The wallet's own line, such as the day's limit, replaces the invitation to open a coin.
     if (d.sub?.trim()) return `The facts on each coin are ready now. ${d.sub.trim()}`;
-    // a note is started by a signed-in wallet from the coin's page; signed out, opening a coin starts nothing
+    // A signed-in wallet starts a note from the coin's page. Signed out, a coin opens and starts nothing.
     return app.signedIn ? 'The facts on each coin are ready now. Open a coin to have its note written.' : 'The facts on each coin are ready now. Sign in, then open a coin to have its note written.';
   });
   const top2 = $derived.by(() => {
@@ -208,8 +208,8 @@
   {/if}
 {/snippet}
 {#snippet holdings(d: HoldingsPage)}
-  <!-- Every coin Mandate shows for this wallet: the researched in any state, then the shown and not researched.
-       Drawn whenever there is a row of either kind, so a coin the answer carries is never left off the page. -->
+  <!-- Every coin that Mandate shows for this wallet: coins with research first, then coins without.
+       It draws when there is a row of either kind. Thus the page shows every coin in the answer. -->
   {#if rows.length || d.listed.length}
   <section class="sec">
     <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
@@ -232,7 +232,7 @@
       {/each}
     </div>
     <p class="note">Mandate reads this {W} from Solana once a day. It only writes down and checks. It never trades.</p>
-    <!-- the holdings are read from Solana; their prices and values are CoinGecko's -->
+    <!-- The holdings come from Solana. Their prices and values come from CoinGecko. -->
     <Credit kind="price" />
   </section>
   {/if}
@@ -241,7 +241,7 @@
   {#if x.left_out?.length}
     <section class="sec lo" aria-labelledby="lo-h">
       <header><h2 class="h2" id="lo-h">Left out</h2><span class="by">{loBig.length ? `Worth ${whole(minValue)} or more first` : 'Largest first'}</span></header>
-      <!-- with no coin drawn above, the left out are the wallet's coins: the list is open, so a coin is never one click away from being seen -->
+      <!-- With no coin above, the coins left out are all the wallet's coins. The list is open, so every coin shows. -->
       {#if !loOpen && (rows.length || x.listed.length)}
         <p class="more1"><button class="lk green" aria-expanded="false" onclick={() => (loOpen = true)}>See the {x.left_out.length} left out, with each coin's value and reason</button></p>
       {:else}
@@ -261,7 +261,7 @@
           <p class="more1"><button class="lk green" onclick={() => (loAll = true)}>Show the other {loRest.length}, worth under {whole(minValue)} or with no price</button></p>
         {/if}
         {#if x.rules}<p class="rules">A coin is researched when the {W} holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. The same rules apply to every wallet and treasury.</p>{/if}
-        <!-- with no coin drawn above, this list carries the values, so it carries their credit -->
+        <!-- With no coin above, this list shows the values. Thus it also shows their credit. -->
         {#if allLeft}<Credit kind="price" />{/if}
       {/if}
     </section>
@@ -335,7 +335,7 @@
   .hold .rv { font: 400 16px/1.5 var(--serif); }
   .hold > div .rv, .hold .rv.plain { font: 400 14.5px/1.5 var(--sans); color: var(--ink-2); }
   .hold a.needs { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
-  /* the skipped line: one sentence, then the list behind it */
+  /* The skipped line: one sentence, then its list. */
   .skip1 { padding: 16px 0; border-bottom: 1px solid var(--rule); }
   .skip1 > p { font-size: 15.5px; max-width: 96ch; }
   .skip1 > p b { font-weight: 600; }

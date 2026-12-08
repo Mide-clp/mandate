@@ -1,5 +1,5 @@
-<!-- More, the phone tab bar's last item: Record (on the phone, where the tab bar has no room for it), How it works,
-     and signing in. -->
+<!-- More, the last item of the phone tab bar: Record, How it works, and sign-in.
+     Record is here because the phone tab bar has no room for it. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, send } from '$lib/api';
@@ -37,7 +37,7 @@
 <style>
   .h1 { margin: 12px 0 20px; }
   .ml > a { grid-template-columns: 1fr auto; align-items: center; }
-  /* Record has its own place in the desk bar; on the phone it is here */
+  /* Record has its own place in the desk bar. On a phone, it is here. */
   @media (min-width: 861px) { .ml > a.ph1 { display: none; } }
   .ml b { font: 500 20px var(--serif); display: block; }
   .ml span span { color: var(--ink-2); font-size: 14px; }

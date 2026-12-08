@@ -1,4 +1,4 @@
-// Plain words for what the core names in code. The design's names: rule, treasury, problem, fix to sign.
+// Plain words for the core's code names: rule, treasury, problem, fix to sign.
 import type { Line } from '$lib/types';
 
 /** What a broken rule means, in a few words: "too much in one token". */
@@ -13,7 +13,7 @@ export const problemOf: Record<string, string> = {
 
 export const problemWords = (l: Pick<Line, 'metric'>) => problemOf[l.metric] ?? 'a rule is outside its limit';
 
-/** A rule's name, as the design names rules: never a number or a section sign. */
+/** A rule's name. It is never a number or a section sign. */
 export const ruleNames: Record<string, string> = {
   largest_position_share: 'No token too big',
   runway_months: 'Runway',
@@ -24,14 +24,14 @@ export const ruleNames: Record<string, string> = {
 };
 export const ruleName = (l: Pick<Line, 'metric'> & { name?: string }) => l.name ?? ruleNames[l.metric] ?? 'This rule';
 
-/** A problem is named by its rule: "Too much in one token (JUP)". */
+/** A problem has the name of its rule: "Too much in one token (JUP)". */
 export const problemTitle = (l: Pick<Line, 'metric'>, symbol?: string | null) => {
   const w = problemWords(l);
   return w.charAt(0).toUpperCase() + w.slice(1) + (symbol ? ` (${symbol})` : '');
 };
 
-/** The core's sentences still say vault and use section signs in places; the interface says treasury and names
-    rules. Pass the team's rules so "§2" becomes that rule's name in quotes. */
+/** Some core sentences say "vault" and use section signs. The interface says "treasury" and uses rule names.
+    Give the team's rules, so "§2" becomes that rule's name in quotes. */
 export const plain = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) =>
   (s ?? '')
     .replace(/§\s?(\d+)/g, (_, n) => {
@@ -49,7 +49,7 @@ export const plain = (s: string | null | undefined, lines: Pick<Line, 'number' |
     .replace(/\bThe memo writer\b/g, 'The Note writer')
     .replace(/\bThe challenger did not finish, so no claim was tested\./g, 'The case against was not finished, so no finding was tested.');
 
-/** The eleven steps a problem passes through (the core's stations), in plain words. */
+/** The eleven steps of a problem (the core's stations), in plain words. */
 export const STEPS: { id: string; name: string; mark?: string; says: string; could: string[]; couldnt: string[]; see: 'home' | 'case' | 'proposal' }[] = [
   { id: 'written', name: 'Rules in force', says: 'The team put its rules in force. From then on Mandate checks each one every hour.', could: ['Read the treasury and prices'], couldnt: ['Change a rule'], see: 'home' },
   { id: 'checked', name: 'Checked', says: 'Mandate read the treasury and prices and tested every rule against its limit.', could: ['Read the treasury and prices'], couldnt: ['Act on one check'], see: 'home' },
@@ -77,7 +77,7 @@ export const valueText = (v: number | null | undefined, unit: string, digits = 1
   return unit ? `${n} ${unit === 'months' && v === 1 ? 'month' : unit === 'days' && v === 1 ? 'day' : unit}` : n;
 };
 
-/** A signature slot: an approval is a wallet signature, written as words, never drawn. */
+/** A signature slot. An approval is a wallet signature, shown as words, never as a drawing. */
 export const SIG = {
   approved: 'Approved in Squads',
   at: (hhmm: string) => `at ${hhmm} UTC`,

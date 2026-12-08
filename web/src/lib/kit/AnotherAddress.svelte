@@ -1,5 +1,5 @@
-<!-- "Enter another address": opens the lookup field here, on the same page, focused. What is entered is looked up
-     and opens the wallet, the coin or the Squads, as the field at the top does. -->
+<!-- "Enter another address" opens the lookup field on this page, with focus.
+     Like the field at the top, it opens the wallet, the coin or the Squads. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import Lookup from './Lookup.svelte';

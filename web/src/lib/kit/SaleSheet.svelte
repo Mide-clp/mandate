@@ -1,5 +1,5 @@
-<!-- A sale that follows your pattern, prepared for your own wallet to sign. Mandate builds it and shows its numbers;
-     only your wallet signs and sends it. Mandate never signs and never sells by itself. -->
+<!-- A sale that follows your pattern, ready for your own wallet to sign. Mandate builds it and shows its numbers.
+     Only your wallet signs and sends it. Mandate never signs and never sells. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import Dialog from './Dialog.svelte';

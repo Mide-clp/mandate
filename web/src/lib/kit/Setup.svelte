@@ -1,6 +1,6 @@
-<!-- Set up: what a new copy shows in place of every page until its keys are in. For the person running the copy.
-     Each key is one file; a key added while Mandate runs is used at once, so the one action is "Check again".
-     No key is ever typed into the page or shown on it. -->
+<!-- Set up: a new copy shows this in place of every page until its keys are in place. It is for the person who runs the copy.
+     Each key is one file. Mandate uses a new key at once, so the only action is "Check again".
+     The page never takes or shows a key. -->
 <script lang="ts">
   import { api } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
@@ -28,7 +28,7 @@
       app.mode = await api<Mode>('/api/mode');
       starting = false;
     } catch {
-      // between the setup screen and the full start, Mandate answers nothing for a moment
+      // Mandate does not answer for a moment between the setup screen and the full start.
       starting = true;
     }
     busy = false;

@@ -1,5 +1,5 @@
-// The research on a coin in one read (GET /api/coin/{q}/research): shared by everyone who opens
-// the coin, and reading it starts nothing. Each section has its own state and a sentence to show when it is not filled.
+// The research on a coin in one read (GET /api/coin/{q}/research). Everyone who opens the coin gets the same research.
+// A read starts nothing. Each section has its own state, and a sentence for when it is empty.
 import { api } from '$lib/api';
 
 export type PartState = 'ready' | 'gathering' | 'coming' | 'stopped' | 'none';
@@ -54,7 +54,7 @@ export type ValuationRead = {
   score: number | null; word: 'cheap' | 'fair' | 'dear' | null; fair_value_usd: number | null; low_usd: number | null; high_usd: number | null; gap_pct: number | null;
   confidence: 'low' | 'medium' | 'high' | null; line: string; method: string[];
   compared_with: { name: string; symbol: string; figure: string; value: number | null; display: string; source: Source }[]; written_at: string | null;
-  /** false: Mandate cannot put a fair value on it yet, and line says why; no fair value, word or score then. */
+  /** false: Mandate cannot give a fair value yet, and line says why. Then there is no fair value, word or score. */
   valued?: boolean; basis_line?: string | null; cases?: ValCase[] | null; bases?: ValBasis[] | null;
   peers?: { category: string; line: string; coins: ValPeer[] } | null;
 };
@@ -98,9 +98,9 @@ export const getCoinRead = (q: string) => api<CoinRead>(`/api/coin/${encodeURICo
 export const LEVEL: Record<string, ['holds' | 'out' | 'broken' | 'unknown', string]> = {
   ok: ['holds', 'Fine'], look: ['out', 'Worth a look'], risk: ['broken', 'A risk'], unknown: ['unknown', 'Not known']
 };
-/** Whose words credit a source: CoinGecko and GeckoTerminal are credited in their own form, the rest by name. */
+/** The credit form of a source. CoinGecko and GeckoTerminal use their own form. Other sources show by name. */
 export const creditOf = (source: string): 'market' | 'onchain' | null => (/geckoterminal/i.test(source) ? 'onchain' : /coingecko/i.test(source) ? 'market' : null);
-/** The sources of a set of figures that are named plainly (everything but CoinGecko and GeckoTerminal). */
+/** The sources of a set of figures that show by name: all but CoinGecko and GeckoTerminal. */
 export const otherSources = (figs: { source: string }[]) => [...new Set(figs.map((f) => f.source).filter((s) => s && !creditOf(s)))];
-/** A short address for reading, the whole one kept for the link. */
+/** A short address for display. The link keeps the full address. */
 export const shortAddr = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);

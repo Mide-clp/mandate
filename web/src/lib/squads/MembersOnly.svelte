@@ -1,7 +1,7 @@
-<!-- Rules and Suggestions for a visitor who is not a kept team's member. Signed out, or signed in with a wallet that is
-     not a member of this Squads (read from Solana): one line, "Sign in with a member wallet to keep rules". A member
-     of a Squads nobody keeps yet: both offer to choose the rules to keep; Suggestions also lists the team's own
-     proposals, read from Solana. -->
+<!-- Rules and Suggestions for a visitor who is not a member of a kept team.
+     Signed out, or with a wallet that Solana does not list as a member: one line, "Sign in with a member wallet to keep rules".
+     For a member of a Squads that nobody keeps yet, both pages offer a choice of rules to keep.
+     Suggestions also lists the team's own proposals from Solana. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { short, every } from '$lib/format';

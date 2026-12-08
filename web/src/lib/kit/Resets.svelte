@@ -1,5 +1,5 @@
-<!-- When a daily limit resets, in the visitor's own time, with UTC on hover: "01:00".
-     at: the reset as sent (resets_at), else the next 00:00 UTC. -->
+<!-- When a daily limit resets, in the visitor's own time: "01:00". Hover shows UTC.
+     at: the reset time from the core (resets_at). Without it, the next 00:00 UTC. -->
 <script lang="ts">
   let { at = null }: { at?: string | null } = $props();
   const when = $derived.by(() => {

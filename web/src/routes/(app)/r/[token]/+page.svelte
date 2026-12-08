@@ -1,4 +1,4 @@
-<!-- A shared check-up: the link a maker shared (/r/{token}), read-only for anyone, addresses shortened. -->
+<!-- A shared check-up (/r/{token}): read-only for anyone, with short addresses. -->
 <script lang="ts">
   import { page } from '$app/state';
   import Checkup from '$lib/squads/Checkup.svelte';

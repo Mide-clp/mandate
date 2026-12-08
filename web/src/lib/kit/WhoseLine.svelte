@@ -1,6 +1,7 @@
-<!-- Whose coins a page shows: one line under the bar, with a hairline under it: the wallet glyph, the
-     page's words and the wallet ("Trading GkR2…2Lq8"), then Change, which opens the wallet menu. On a checked wallet's
-     own page, signed in, also Name it or Rename (15.4). "Your" only when the wallet in view is the signed-in one. -->
+<!-- Whose coins a page shows: one line under the bar, with a hairline under it.
+     It shows the wallet glyph, the page's words and the wallet ("Trading GkR2…2Lq8"). Change opens the wallet menu.
+     Signed in, a checked wallet's page also shows Name it or Rename.
+     "Your" shows only when the wallet in view is the signed-in wallet. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { tick } from 'svelte';
@@ -11,14 +12,14 @@
   import Icon from './Icon.svelte';
   import RemoveWallet from './RemoveWallet.svelte';
 
-  /** before: the page's words before the wallet; after: what follows it (a date); address: the wallet, else the one in view. */
+  /** before: the page's words before the wallet. after: the words after it, such as a date. address: default is the wallet in view. */
   let { before = '', after, address, naming = false }: { before?: string; after?: Snippet; address?: string | null; naming?: boolean } = $props();
   const a = $derived(address ?? view.address);
   const own = $derived(!!a && a === app.wallet);
   const label = $derived(own ? 'Your wallet' : view.label(a) || 'Wallet');
   const canName = $derived(naming && app.signedIn && !!a && !own);
   const named = $derived(!!view.label(a));
-  // a wallet this person checked can be removed from their wallets; their own signed-in wallet never
+  // The person can remove a checked wallet. The person cannot remove the signed-in wallet.
   const canRemove = $derived(naming && !!a && !own && view.checked.some((c) => c.address === a));
   let removing = $state(false);
 

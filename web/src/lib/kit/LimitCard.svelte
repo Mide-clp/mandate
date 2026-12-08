@@ -1,7 +1,8 @@
-<!-- The card a coin shows when the person has opened the day's new coins (limit-blocks-new-coins): the coin's logo,
-     name and short address, which daily limit was reached, what still opens, the reset time in their own time, and
-     the next step: Add to my list signed in, Sign in signed out. Nothing else about the
-     coin. The same card on the coin page, the open page and anywhere a new coin is refused. -->
+<!-- The card for a new coin after the person used the day's new coins. It shows nothing else about the coin.
+     It shows the coin's logo, name and short address, the daily limit, and what still opens.
+     It shows the reset time in the person's own time.
+     The next step is Add to my list when signed in, or Sign in when signed out.
+     Every page that refuses a new coin shows this card. -->
 <script lang="ts">
   import { ApiError } from '$lib/api';
   import { app } from '$lib/state/app.svelte';

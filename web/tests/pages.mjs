@@ -1,6 +1,7 @@
-// Opens every place at desk (1440) and phone (390) width, in the light and the night theme, against a running
-// Mandate, and checks three things on each: no page error, no sideways scroll, and none of the words the interface
-// never shows. Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:8803 node tests/pages.mjs [coin] [wallet]; RESEARCH_COIN=<research id> adds that coin's research page
+// Opens every place at desk (1440) and phone (390) width, in the light and night themes, against a running Mandate.
+// On each, it checks for no page error, no sideways scroll, and no banned words.
+// Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:8803 node tests/pages.mjs [coin] [wallet]
+// RESEARCH_COIN=<research id> adds that coin's research page.
 import { createRequire } from 'node:module';
 import path from 'node:path';
 const require = createRequire(path.resolve(process.env.PLAYWRIGHT_FROM ?? '.') + '/');
@@ -9,13 +10,13 @@ const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:8803';
 const [coin = 'JUP', wallet = ''] = process.argv.slice(2);
 const PAGES = ['/', `/coin/${coin}`, `/coin/${coin}/research`, '/coin/NOSUCHCOINX', '/activity', '/record', '/check', '/guide', '/more', '/nope'];
 if (wallet) PAGES.push(`/wallet/${wallet}`);
-// Research keeps a live line open, so its pages are read after a fixed wait; with a wallet they are read for that wallet
-// Research is a page in the main shell; its old addresses forward to the coin's one page
+// Research keeps a live line open, so the check reads its pages after a fixed wait. With a wallet, it reads them for that wallet.
+// Research is a page in the main shell. Other /research addresses forward to the coin's page.
 const RESEARCH = ['/research', '/research/deep-dives', '/research/nope', `/open/${coin}`];
 if (process.env.RESEARCH_COIN) RESEARCH.push(`/research/coin/${process.env.RESEARCH_COIN}`);
 PAGES.push(...RESEARCH);
-// what a person never sees: how Mandate is run, built or paid for
-// the words about how it was made are joined here, so this file does not hold them whole
+// Words that a person never sees: how Mandate is run, built or paid for.
+// The check joins these words from parts, so this file does not hold them whole.
 const MADE = ['jud' + 'ges?', 'hack' + 'athon', 'har' + 'ness'].join('|');
 const BAN = new RegExp('\\b(sample|demo|replay|recorded data|snapshot|' + MADE + '|budget|allowance|quota|rate limit|api key|billing|watch set|first grades|coming soon|not built|n/a|undefined|NaN)\\b', 'i');
 const b = await chromium.launch();
@@ -28,14 +29,14 @@ for (const theme of ['day', 'night']) {
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
-    // Mandate lets one visitor make 20 lookups a minute (coins, wallets, search). The check counts its own and
-    // waits 3 seconds for each, so it is never refused; a refused read is a problem, not a pass.
+    // Mandate lets one visitor make 20 lookups a minute (coins, wallets, search). The check waits 3 seconds for each.
+    // Thus the core never refuses it. A refused read is a problem, not a pass.
     let lookups = 0;
     let refused = 0;
     const which = new Set();
     p.on('request', (r) => { if (/\/api\/(coins?|search|resolve|wallets|watch)(\/|\?|$)/.test(new URL(r.url()).pathname + '/')) lookups++; });
-    // A read refused for a moment is asked again by the page (lib/api.ts), and other checks on this machine share the
-    // same allowance, so only a refusal for the rest of the day counts here; a page that ends on a failure line counts too.
+    // The page (lib/api.ts) asks again after a short refusal. Other checks on this machine share the same allowance.
+    // Thus only a refusal for the rest of the day counts. A page that ends on a failure line also counts.
     p.on('response', async (r) => { if (r.status() !== 429) return; const d = await r.json().catch(() => null); if (d?.daily === true) { refused++; which.add(new URL(r.url()).pathname.replace(/[0-9a-f-]{36}/g, '{id}')); } });
     for (const u of PAGES) {
       errs.length = 0;
@@ -46,7 +47,7 @@ for (const theme of ['day', 'night']) {
       const live = u.startsWith('/research');
       await p.goto(base + u, { waitUntil: live ? 'load' : 'networkidle' });
       await p.waitForTimeout(live ? 3000 : 250);
-      // a read that was refused for a moment is being asked again: give the page time to finish
+      // The page asks again after a short refusal. Give the page time to finish.
       await p.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
       await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

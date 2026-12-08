@@ -1,5 +1,5 @@
-// Your pattern: the exit that would have made the signed-in wallet the most on its own trades, and the sales that
-// follow it. Only the signed-in wallet's own; signed out the core answers sign_in and no sale.
+// Your pattern: the exit that would have made the most on the signed-in wallet's trades, and the sales that follow it.
+// Only the signed-in wallet gets it. Signed out, the core answers sign_in and no sale.
 import { api } from '$lib/api';
 
 export type Hit = {
@@ -35,7 +35,7 @@ export type Pattern = {
 type Src = { from: string; at: string; detail: string };
 type Amount = { raw?: string; value: number; display: string; source?: Src };
 
-/** A prepared sale (POST /api/sales/pattern): its numbers and, when ready, the unsigned transaction. */
+/** A prepared sale (POST /api/sales/pattern): its numbers, and the unsigned transaction when it is ready. */
 export type Sale = {
   state: 'ready' | 'numbers' | 'sign_in' | 'not_broken' | 'not_held' | 'no_pool' | 'no_route' | 'jupiter' | 'solana' | 'refused' | 'unavailable' | 'limit' | 'not_hit' | string;
   sentence: string;
@@ -61,7 +61,7 @@ export type Sale = {
 
 export type Landed = { state: 'waiting' | 'done' | 'failed' | string; signature: string; at: string | null; received?: Amount; sold?: Amount };
 
-// one read a page load: the wallet page and each coin's Yours block share it
+// One read for each page load. The wallet page and each coin's Yours block share it.
 let kept: { wallet: string; at: number; p: Promise<Pattern> } | null = null;
 
 export function getPattern(wallet: string, fresh = false): Promise<Pattern> {
@@ -78,7 +78,6 @@ export const prepareSale = (wallet: string, mint: string) =>
 export const landed = (s: Sale, signature: string) =>
   api<Landed>(`/api/sales/landed?signature=${encodeURIComponent(signature)}&in=${encodeURIComponent(s.mint)}&out=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&symbol=${encodeURIComponent(s.symbol)}`);
 
-/** The transaction's bytes from the core's base64. */
 export function txBytes(b64: string): Uint8Array {
   const s = atob(b64);
   const out = new Uint8Array(s.length);

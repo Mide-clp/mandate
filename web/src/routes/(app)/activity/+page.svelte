@@ -1,5 +1,5 @@
-<!-- Activity: one sentence an event, by day, on the coins of the wallet in view. With no wallet it asks for one:
-     there is no feed of coins the person did not bring. -->
+<!-- Activity: one sentence for each event, by day, on the coins of the wallet in view.
+     With no wallet, it asks for one. There is no feed of coins that the person did not bring. -->
 <script lang="ts">
   import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import { ApiError } from '$lib/api';
@@ -33,15 +33,15 @@
     ['results', 'Results', (s) => s.kind === 'results'],
     ['yours', 'What you did', (s) => s.kind === 'yours']
   ];
-  // what the signed-in person did, by its glyph: a question, research in depth, or Your list
+  // The signed-in person's actions, by glyph: a question, research in depth, or Your list.
   const YOURS: Record<string, [IconName, string]> = { question: ['ask', 'Your question'], research: ['book', 'Your deep dive'], list: ['list', 'Your list'], pattern: ['wallet', 'Your pattern'], sale: ['wallet', 'Your sale'] };
   const HEAD: Record<string, [IconName, string]> = { notes: ['pen', 'Notes written'], checks: ['check', 'Daily check'], review: ['wallet', 'Daily review'], results: ['list', 'Results'], research: ['book', 'Deep dive'], question: ['ask', 'Question'] };
   const cur = $derived(FILTERS.find((x) => x[0] === f) ?? FILTERS[0]);
   const list = $derived(d ? d.steps.filter(cur[2]) : []);
-  // core's empty sentence counts only what Mandate did; anything listed, including what the person did, is not empty
+  // The core's empty sentence counts only Mandate's actions. A list with the person's actions is not empty.
   const none = $derived(!!d && d.empty && !d.steps.length);
   const onlyYours = $derived(!!d && d.empty && d.steps.length > 0 && d.steps.every((x) => x.kind === 'yours'));
-  // nothing of Mandate's own yet, only what the person did: core's sub says what will show here too
+  // No Mandate actions yet, only the person's. The core's sub says what will also show here.
   const allYours = $derived(!!d && d.steps.length > 0 && d.steps.every((x) => x.kind === 'yours'));
   const days = $derived.by(() => {
     const m = new Map<string, ActivityStep[]>();
@@ -55,7 +55,7 @@
     const n = Math.round((Date.parse(latest) - Date.parse(day)) / 86400000);
     return n === 0 ? 'The latest day' : `${n} ${n === 1 ? 'day' : 'days'} earlier`;
   };
-  // a line opens what it is about; a condition opens on its coin's page
+  // A line opens its subject. A condition opens on its coin's page.
   const href = (h: string) => h.replace(/^(\/coin\/[^/?#]+)\/conditions\/(\d+)$/, '$1?k=$2').replace(/^(\/coin\/[^/?#]+)\/(facts|calls|conditions)$/, '$1');
 </script>
 

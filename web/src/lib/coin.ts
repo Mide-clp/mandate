@@ -52,7 +52,7 @@ export type CoinPage = {
   sentence: string;
   sub: string;
   note: CoinNote | null;
-  /** The note's conditions' ids by their number, for a condition's own page. */
+  /** The ids of the note's conditions, by number. A condition's own page uses them. */
   condition_ids?: Record<string, number>;
   since: { points: number; words: string; benchmark: string; at: string } | null;
   writing: boolean;
@@ -96,7 +96,7 @@ export type ConditionPage = {
     latest: boolean;
     others: number;
   };
-  /** ok, miss (a number did not match: the note and the doubter are held back) or none. */
+  /** ok, miss or none. miss: a number did not match, so Mandate holds back the note and the doubter. */
   number_check: { state: 'ok' | 'miss' | 'none'; checked: number; matched: number; words: string; rows: NumberRow[] };
   sentence: string;
   sub: string;

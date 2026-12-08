@@ -9,13 +9,13 @@
 
   let { mint, identity, market, finding }: { mint: string; identity: Identity | null; market: Market | null; finding: Finding | null } = $props();
   const ck = $derived(finding?.checks ?? null);
-  // pools come with the price; GeckoTerminal is credited in its own words under the rows, any other source on the row
+  // Pools come with the price. GeckoTerminal's credit goes under the rows in its own words. Other sources go on the row.
   const gt = $derived(/geckoterminal/i.test(market?.source ?? ''));
   const pools = $derived(gt ? '' : market?.source ? `From ${market.source}` : '');
   const rows = $derived(
     ([['Holders', ck?.holders != null ? num(ck.holders) : '', 'From Solana'], ['Top 10 wallets hold', ck?.top10_pct != null ? `${ck.top10_pct.toFixed(1)}%` : '', 'From Solana'], ['Money in its pools', market?.liquidity_usd ? big(market.liquidity_usd) : '', pools], ['Biggest pool', market?.dex ? market.dex.charAt(0).toUpperCase() + market.dex.slice(1) : '', pools]] as [string, string, string][]).filter((x) => x[1])
   );
-  // a check that was not read is not listed: the page says what is known
+  // A check with no read is not listed. The page says only what is known.
   const checks = $derived((ck?.rows ?? []).filter((c) => c.state === 'pass' || c.state === 'fail'));
   const links = (l: { label: string; url: string }[] | undefined) => (l ?? []).filter((x) => safeUrl(x.url));
   let copied = $state(false);

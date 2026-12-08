@@ -1,5 +1,6 @@
-<!-- Members of one Squads, read from Solana for every visitor: each member's address, what it may do, when it last
-     signed for this team; then the threshold, time lock and who changes the settings. -->
+<!-- Members of one Squads, read from Solana, for every visitor.
+     Each member shows its address, its permissions, and its last signature for this team.
+     Then the threshold, the time lock, and who can change the settings. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';

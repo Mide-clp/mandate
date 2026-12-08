@@ -1,7 +1,7 @@
-// P1 "Where a figure comes from": any Fig opens it in the screen's detail panel (the sheet on phone). A trail lets
-// the reader walk up through a figure's parents and back. Facts are read once from /api/t/{team}/facts/{id}, or, for a
-// check-up, from its own scope (/api/checkups/{id}/facts/{id}). A figure from a published source (the Solana security
-// standard, BlockSec) is registered on the page with a negative id and opens the same way.
+// "Where a figure comes from": each Fig opens its source in the detail panel (the sheet on a phone).
+// A trail lets the reader go up through a figure's parents and back.
+// The panel reads each fact one time from /api/t/{team}/facts/{id}, or for a check-up from /api/checkups/{id}/facts/{id}.
+// A figure from a published source, such as the Solana security standard, has a negative id. It opens the same way.
 import { getContext, setContext } from 'svelte';
 import { api, teamPath, ApiError } from '$lib/api';
 import { getFact } from '$lib/checkup';
@@ -15,11 +15,11 @@ export class Evidence {
   private cache = new Map<number, FactFull>();
   /** A team's id, or the base path of a check-up's facts ("/api/checkups/{id}/"). */
   constructor(public team: number | string) {}
-  /** Where this panel reads facts and what the sources said: "/api/t/1/" or "/api/checkups/{id}/". */
+  /** The base path for this panel's facts and source answers: "/api/t/1/" or "/api/checkups/{id}/". */
   get base() {
     return typeof this.team === 'number' ? teamPath(this.team, '') : this.team;
   }
-  /** A figure the page knows already (a published source); it opens without a read. */
+  /** A figure that the page already knows, from a published source. It opens without a read. */
   register(f: FactFull) {
     this.cache.set(f.id, f);
   }
@@ -31,7 +31,7 @@ export class Evidence {
     return this.trail[this.trail.length - 1] ?? null;
   }
 
-  /** Open a figure. push keeps the trail (a parent opened from the panel); otherwise the trail starts again. */
+  /** Opens a figure. push keeps the trail, for a parent opened from the panel. Without push, a new trail starts. */
   async show(id: number, push = false) {
     this.trail = push ? [...this.trail, id] : [id];
     await this.load(id);
@@ -47,7 +47,7 @@ export class Evidence {
     this.fact = null;
     this.error = '';
   }
-  /** A figure the panel already knows (a parent) needs no second read. */
+  /** A figure that the panel already knows, such as a parent, needs no second read. */
   labelOf(id: number) {
     return this.cache.get(id)?.label ?? '';
   }

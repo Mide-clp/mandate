@@ -1,6 +1,7 @@
-<!-- Every page of one Squads starts with the team bar and its seven places, for every visitor: Overview, Check-up,
-     Treasury research, Members, Activity, Rules and Suggestions. The bar is drawn once Mandate knows the address is a
-     Squads; a wallet, or a vault whose team is not found, keeps its one page with no bar. -->
+<!-- Every page of one Squads starts with the team bar and its seven places, for every visitor.
+     The places are Overview, Check-up, Treasury research, Members, Activity, Rules and Suggestions.
+     The bar shows when Mandate knows that the address is a Squads.
+     A wallet, or a vault with no known team, keeps its one page with no bar. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -16,7 +17,7 @@
 
   let { children }: { children: Snippet } = $props();
   const address = $derived((page.params.address ?? '').trim());
-  // a vault's address in the link is replaced by its Squads' address, so every link to a Squads is the same one
+  // The link changes a vault address to its Squads address. Thus every link to a Squads is the same.
   let squads = $state('');
   $effect(() => {
     const a = address;
@@ -32,7 +33,7 @@
       squads = a;
     }, () => {});
   });
-  // a team that keeps rules, opened by one of its members: its name and what waits for its signers
+  // A team that keeps rules, opened by a member: its name and the items that wait for its signers.
   let team = $state<TeamAt | null>(null);
   let waiting = $state(0);
   $effect(() => {
@@ -74,7 +75,7 @@
 </script>
 
 {#if squads && squads === address && cur !== ''}<TeamBar address={squads} {name} {cur} {waiting} />{/if}
-<!-- never a blank page: if a part of the page fails while drawing, the page says so and offers the way on -->
+<!-- Never a blank page. If a part of the page fails to draw, the page says so and offers a next step. -->
 <svelte:boundary onerror={(e) => console.error(e)}>
   {@render children()}
   {#snippet failed(_e, reset)}

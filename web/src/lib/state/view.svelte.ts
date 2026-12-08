@@ -1,8 +1,9 @@
-// The wallet in view, and the wallets this browser has checked. The wallet in view is the one picked last (kept for
-// this tab), else the signed-in wallet. Your coins, Activity and Record follow it, and say whose wallet it is.
-// Mandate never lists a coin nobody brought, so with no wallet in view the first place is the front door.
-// The wallets checked are kept in this browser, newest first, with what their page last said (total value and how
-// many coins need the person). Signed in, the wallets saved with a label come from Mandate (GET /api/me/wallets).
+// The wallet in view, and the wallets that this browser checked.
+// The wallet in view is the last one picked in this tab, else the signed-in wallet.
+// Your coins, Activity and Record follow it, and say whose wallet it is.
+// Mandate never lists a coin that nobody brought. Thus, with no wallet in view, the first place is the front door.
+// This browser keeps the checked wallets, newest first, with their last total value and count of coins that need the person.
+// Signed in, the labelled wallets come from Mandate (GET /api/me/wallets).
 import { api, send } from '$lib/api';
 import { app } from './app.svelte';
 
@@ -15,12 +16,12 @@ export type MyTeam = { id: string; name: string; multisig: string; vault?: strin
 
 class View {
   entered = $state<string | null>(null);
-  /** The wallet menu in the bar is open (Change on a page opens it too). */
+  /** True when the wallet menu in the bar is open. Change on a page also opens it. */
   menu = $state(false);
   checked = $state<Checked[]>([]);
-  /** Squads teams the signed-in wallet is a member of, as Mandate lists them; empty until read. */
+  /** The Squads teams of the signed-in wallet, from Mandate. Empty until read. */
   teams = $state<MyTeam[]>([]);
-  /** The signed-in wallet's own last stored value and coins that need the person; null until read. */
+  /** The signed-in wallet's last stored value, and its coins that need the person. Null until read. */
   own = $state<Checked | null>(null);
   private readFor = '\u0000';
   constructor() {
@@ -40,7 +41,7 @@ class View {
   get mine(): boolean {
     return !!app.wallet && this.address === app.wallet;
   }
-  /** Where Your coins is. */
+  /** The path of Your coins. */
   get home(): string {
     return this.entered && this.entered !== app.wallet ? `/wallet/${encodeURIComponent(this.entered)}` : '/';
   }
@@ -48,7 +49,7 @@ class View {
   label(address: string | null | undefined): string {
     return (address && this.checked.find((c) => c.address === address)?.label) || '';
   }
-  /** Picks the wallet in view; null goes back to the signed-in wallet (or to none). */
+  /** Picks the wallet in view. null goes back to the signed-in wallet, or to none. */
   enter(address: string | null) {
     this.entered = address && address !== app.wallet ? address : null;
     try {
@@ -58,20 +59,20 @@ class View {
       /* private mode */
     }
   }
-  /** Notes a wallet whose page was read, with what it said, at the top of the wallets checked. */
+  /** Puts a wallet with a read page at the top of the checked wallets, with the page's figures. */
   remember(address: string, total_usd: number | null, need_you: number | null) {
     if (address === app.wallet) return;
     const old = this.checked.find((c) => c.address === address);
-    // a read that failed keeps what the wallet showed last (or nothing yet), and still moves it to the top
+    // A failed read keeps the wallet's last figures, or none, and still moves the wallet to the top.
     const read = total_usd != null || need_you != null ? { total_usd, need_you } : {};
     this.checked = [{ ...old, address, at: new Date().toISOString(), ...read }, ...this.checked.filter((c) => c.address !== address)].slice(0, MAX);
     this.keep();
   }
-  /** The wallet removed last, which can be put back for 10 seconds; its removal reaches Mandate when that time ends. */
+  /** The last removed wallet. Undo can bring it back for 10 seconds. After that time, Mandate gets the removal. */
   removed = $state<{ c: Checked; at: number; i: number; entered: boolean } | null>(null);
   private gone: ReturnType<typeof setTimeout> | undefined;
-  /** Mandate forgets a checked wallet for this person: at once on screen, and for the account after 10 seconds unless
-   *  Undo is pressed. The signed-in wallet is never removed. Shared research and coins on the list stay. */
+  /** Mandate forgets a checked wallet for this person. The screen changes at once. The account changes after 10 seconds.
+   *  Undo stops the removal. The signed-in wallet is never removed. Shared research and coins on the list stay. */
   remove(address: string) {
     if (address === app.wallet) return;
     this.flush();
@@ -84,7 +85,7 @@ class View {
     this.keep();
     this.gone = setTimeout(() => this.flush(), 10_000);
   }
-  /** Puts back the wallet removed last, where it was. */
+  /** Puts the last removed wallet back in its old position. */
   undo() {
     const r = this.removed;
     if (!r) return;
@@ -95,7 +96,7 @@ class View {
     if (r.entered) this.enter(r.c.address);
     this.keep();
   }
-  /** Sends a pending removal to Mandate now (the time ended, another removal, or the page is closing). */
+  /** Sends a pending removal to Mandate now: the time ended, another removal came, or the page closes. */
   flush() {
     const r = this.removed;
     if (!r) return;
@@ -106,7 +107,7 @@ class View {
   forget(address: string) {
     this.remove(address);
   }
-  /** Saves a checked wallet with a label, for the signed-in wallet. Answers the sentence to print when it fails. */
+  /** Saves a checked wallet with a label, for the signed-in wallet. On failure, returns the sentence to print. */
   async save(address: string, label: string): Promise<string> {
     try {
       await api(`/api/me/wallets/${encodeURIComponent(address)}`, send('PUT', { name: label }));
@@ -118,8 +119,8 @@ class View {
     this.keep();
     return '';
   }
-  /** Reads the signed-in wallet's saved wallets and teams once per wallet. A Mandate that does not list them yet leaves
-   *  this browser's list as it is, and the teams from who is signed in. */
+  /** Reads the signed-in wallet's saved wallets and teams, one time for each wallet.
+   *  If the core does not list them, the browser's list stays, and the teams come from /api/me. */
   read() {
     const w = app.wallet ?? '';
     if (w === this.readFor) return;

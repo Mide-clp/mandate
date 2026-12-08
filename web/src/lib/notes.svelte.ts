@@ -1,5 +1,5 @@
-// Whether Mandate is writing new notes right now (GET /api/status: notes_open, and notes_line when it is not). Asked
-// once a visit. Until it answers, the pages keep their own line.
+// Whether Mandate writes new notes now (GET /api/status: notes_open, and notes_line when it does not).
+// The page asks one time for each visit. Until the answer comes, the pages keep their own line.
 import { api } from '$lib/api';
 
 class Notes {
@@ -17,7 +17,7 @@ class Notes {
       () => (this.asked = false)
     );
   }
-  /** The core's sentence while no note can be started; empty when notes are open. */
+  /** The core's sentence while no note can start. Empty when notes are open. */
   get closed(): string {
     return this.open ? '' : this.line || 'Mandate is not writing new notes right now. The notes already written stay as they are.';
   }

@@ -1,5 +1,5 @@
-// Whether the Squads being looked at is kept as rules by a team the signed-in wallet is a member of: null while
-// Mandate finds out. The Squads layout sets it; a page under it reads it to know whether the team bar is already drawn.
+// Whether a team of the signed-in wallet keeps rules for the Squads in view. Null until Mandate knows.
+// The Squads layout sets it. A page under the layout reads it to know if the team bar is already drawn.
 class Kept {
   address = $state('');
   is = $state<boolean | null>(null);

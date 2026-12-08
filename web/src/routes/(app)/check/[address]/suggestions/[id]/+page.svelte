@@ -1,6 +1,7 @@
-<!-- One change Mandate suggested for a kept team: what to change, why (the rule and the number read from Solana), the
-     exact values to enter, the steps in the Squads app, and "Open this team in Squads". Mandate builds no transaction
-     and signs nothing; a member proposes it in Squads from their own wallet. A member can dismiss an open one. -->
+<!-- One change that Mandate suggested for a kept team. It shows the change, the reason, the exact values and the steps in Squads.
+     The reason gives the rule and the number from Solana. A link opens the team in Squads.
+     Mandate builds no transaction and signs nothing. A member proposes the change in Squads from their own wallet.
+     A member can dismiss an open suggestion. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { ApiError } from '$lib/api';
@@ -43,9 +44,9 @@
     }, () => a === address && (team = null));
   });
 
-  // a reading and an after that are figures ("1 of 3", "2 of 3"), not sentences, print as Now → After
+  // A reading and an after that are figures ("1 of 3", "2 of 3"), not sentences, print as Now → After.
   const sentence = (x: string | undefined) => !!x && /[.!?]$/.test(x.trim());
-  // core's short figures (why.now, why.target) when it sends them; else a reading and an after that are figures
+  // Use the core's short figures (why.now, why.target) when it sends them. Else use a reading and an after that are figures.
   const fig = $derived.by<{ now: string; target: string | null } | null>(() => {
     if (!s) return null;
     if (s.why.now) return { now: s.why.now, target: s.why.target ?? null };
@@ -53,7 +54,7 @@
     return null;
   });
   const figures = $derived(!!fig);
-  // a reading the Why paragraph already says is not printed twice
+  // A reading that the Why paragraph already says does not print a second time.
   const repeats = $derived(!!s && [s.why.reading, s.why.after].filter(Boolean).every((x) => s!.why.sentence.includes(x!.trim().replace(/\.$/, ''))));
   async function copy(i: number, text: string) {
     await navigator.clipboard?.writeText(text).catch(() => {});

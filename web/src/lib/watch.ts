@@ -1,5 +1,5 @@
-// "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and never changes
-// anything on it. Mandate holds no key, and no private key is asked for or handled here.
+// "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and changes nothing on it.
+// Mandate holds no key. This file never asks for or touches a private key.
 import { api, send, teamPath } from '$lib/api';
 
 export type RuleState = 'holds' | 'out' | 'unknown' | 'not_checked';
@@ -57,7 +57,7 @@ export const getWatch = (address: string, f: From) => api<Watch>(`/api/watch/${e
 export const saveWatch = (address: string, f: From, rules: { id: string; limit: number }[]) =>
   api<Watched>('/api/watch', send('POST', { address, checkup: f.checkup ?? '', share: f.share ?? '', rules }));
 
-/** Whether a rule is inside its limit at the number given, in the core's unit. */
+/** True when the number, in the core's unit, is inside the rule's limit. */
 export function stateAt(r: WatchRule, limit: number): RuleState {
   if (r.now == null) return r.state;
   const n = r.now, e = 1e-9;
@@ -73,7 +73,7 @@ export const STATE_WORDS: Record<RuleState, [string, '' | 'warn' | 'ok' | 'ink']
   not_checked: ['Waiting for its first check', 'ink']
 };
 
-/** The summary of step 4, kept for this tab only so a reload still shows it. */
+/** The summary of step 4. Only this tab keeps it, so a reload still shows it. */
 export function keepWatched(w: Watched) {
   try {
     sessionStorage.setItem(`m-watched-${w.team.id}`, JSON.stringify(w));

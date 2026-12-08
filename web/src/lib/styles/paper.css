@@ -1,7 +1,7 @@
-/* Mandate's look: a research note and its evidence.
-   Paper and ink. One brand colour (green) for actions and links only. Colour otherwise means "look here":
-   amber = outside its limit, red = broken. Within limit is ink, with a tick. Serif carries what Mandate wrote
-   (the call, the claims, the conditions); sans carries the interface and every number; mono only for addresses. */
+/* Mandate's look: a research note and its evidence. Paper and ink.
+   One brand colour (green), for actions and links only. Other colour means "look here".
+   Amber: outside its limit. Red: broken. Within limit: ink, with a tick.
+   Serif: Mandate's text (the call, the claims, the conditions). Sans: the interface and every number. Mono: addresses only. */
 
 :root {
   --paper: #f6f4ee; --sheet: #fffefb; --sunk: #efece4; --ink: #151814; --ink-2: #454a44; --ink-3: #5e635c; --rule: #dcd8cd; --rule-2: #c4bfb1;
@@ -58,7 +58,7 @@ h1, h2, h3, p { margin: 0; }
 .menu .pop a { display: block; height: auto; padding: 9px 12px; border-radius: var(--r); color: var(--ink); }
 .menu .pop a small { display: block; color: var(--ink-3); font-weight: 400; font-size: 13px; }
 
-/* the lookup: the product's one verb */
+/* The lookup: the main action of the product. */
 .look { position: relative; }
 .look .f { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: var(--r); }
 .look .f:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px var(--green-wash); }
@@ -68,7 +68,7 @@ h1, h2, h3, p { margin: 0; }
 .look.big .f { height: 64px; padding: 0 8px 0 20px; border: 1.5px solid var(--ink); border-radius: var(--r-lg); gap: 12px; }
 .look.big input { font-size: 20px; }
 .look.big .ic { width: 20px; height: 20px; }
-/* on a phone the big field keeps its whole placeholder beside the button */
+/* On a phone, the big field keeps its full placeholder beside the button. */
 @media (max-width: 480px) { .look.big .f { padding: 0 6px 0 16px; gap: 8px; } .look.big .ic { display: none; } .look.big input { font-size: 16px; } .look.big .btn.lg { padding: 0 16px; font-size: 15px; } }
 .look .sug { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--sheet); border: 1px solid var(--ink); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; z-index: 30; }
 .look .sug [role='option'] { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; align-items: baseline; padding: 9px 12px; border-radius: var(--r); cursor: pointer; }
@@ -112,7 +112,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 40px var(--gut) 96px; }
 .foot a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .fixed-line { font: italic 400 15px var(--serif); color: var(--ink-2); }
 
-/* ---------- state marks: a shape and a word; colour only when something is wrong ---------- */
+/* ---------- state marks: a shape and a word. Colour only for a problem. ---------- */
 .mk { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
 .mk .ic { width: 15px; height: 15px; stroke-width: 2; }
 .mk.holds { color: var(--ink); } .mk.out { color: var(--amber); } .mk.broken { color: var(--red); } .mk.unknown { color: var(--ink-3); }
@@ -170,10 +170,9 @@ tr.pick { cursor: pointer; }
   .tabbar a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 2px 0 var(--ink); }
 }
 @media (min-width: 861px) { .top .pbtns { display: none; } }
-/* five places since Squads joined the bar: between the phone layout and 1040 the lookup folds into a search button
-   (the same one the phone has); pressing it swaps the places for the field until a lookup is made or Escape is pressed */
-/* with the wallet switcher at the right of the bar the fold reaches 1180, and from 861 to 1040 the theme
-   button moves into More */
+/* The bar has five places. Between the phone layout and 1040 px, the lookup becomes the phone's search button.
+   A press shows the field in place of the places, until a lookup or Escape. */
+/* The wallet switcher at the right of the bar moves the fold to 1180 px. From 861 to 1040 px, the theme button moves into More. */
 @media (min-width: 861px) and (max-width: 1180px) {
   .top .look { display: none; } .top .in { gap: 12px; } .top nav { flex: none; } .top nav a, .top nav button { white-space: nowrap; }
   .top .pbtns { display: flex !important; flex: none; margin-left: 0; } .top .pbtns .pt { display: none; }
@@ -207,7 +206,7 @@ tr.pick { cursor: pointer; }
 
 /* ---------- loading and plain messages ---------- */
 .wait { color: var(--ink-3); padding: 40px 0; }
-/* a page's frame while its data is read: grey bars where the words will be, and a small turning ring on a busy button */
+/* A page's frame during its read: grey bars in place of the words, and a small turning ring on a busy button. */
 .skel { display: inline-block; height: 14px; min-width: 40px; border-radius: 4px; background: var(--rule); animation: skel 1.1s ease-in-out infinite alternate; }
 .skel.h { display: block; height: 34px; width: min(560px, 80%); }
 .skrows { margin-top: 28px; border-top: 1px solid var(--rule); }

@@ -1,8 +1,8 @@
-<!-- Research: the coins being researched for the wallet in view (named at the top, with Change for the wallet menu),
-     the deep dives on them and what changed since your last visit. Your own questions show only on your own wallet,
-     signed in; anyone else viewing a wallet sees only the shared research on its coins. With no wallet in view, the
-     two ways in and, of the coins this browser opened, those whose research finished this week. Never a coin the
-     visitor did not bring. -->
+<!-- Research: the coins with research for the wallet in view, their deep dives, and the changes since your last visit.
+     The top names the wallet, with Change for the wallet menu.
+     Your own questions show only on your own wallet, signed in. Other visitors see only the shared research.
+     With no wallet in view: the two ways in, and the coins this browser opened with research from this week.
+     The page never shows a coin that the visitor did not bring. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
@@ -31,23 +31,23 @@
   let err = $state('');
   let last = $state<string | null>(null);
 
-  // with no wallet: of the coins this browser opened, those whose shared research finished this week (GET /api/research/recent)
+  // With no wallet: the coins this browser opened with shared research from this week (GET /api/research/recent).
   type Recent = { mint: string; symbol?: string | null; name?: string | null; researched_at: string };
   let recent = $state<Recent[]>([]);
   $effect(() => {
     if (addr) return;
-    // only coins this browser opened: whatever the read sends, a coin the visitor did not bring is never listed
+    // Only coins this browser opened. The page never lists a coin that the visitor did not bring, whatever the read sends.
     const brought = new Set(openedCoins().map((c) => c.mint));
     if (!brought.size) return void (recent = []);
     api<{ coins?: Recent[] }>(`/api/research/recent?mints=${encodeURIComponent([...brought].join(','))}`).then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint && brought.has(c.mint)).slice(0, 8)), () => (recent = []));
   });
-  // signed in on your own wallet: your coins with research that are not among the wallet's research subjects (a coin
-  // on your list with a note, a coin you asked about), and your questions on them
+  // Signed in on your own wallet: your other coins with research, such as a listed coin or a coin you asked about.
+  // Also your questions on them.
   type Q = { key: string; sym: string; href: string; question: string; at: string; status: string };
   type MineAsk = { id: string; state: string; question: string; asked_at: string };
   let own = $state<Recent[]>([]);
   let ownAsks = $state<Q[]>([]);
-  /** Why each of your other coins is researched, from its own read: on your list, or a question of yours. */
+  /** The reason for research on each of your other coins: on your list, or your question. */
   let ownWhy = $state<Record<string, 'list' | 'asked' | ''>>({});
   const KEY = (a: string) => `mandate.research.visit.${a}`;
   let run = 0; // each wallet's read is numbered, so an answer from an earlier read is let go
@@ -104,12 +104,12 @@
   const symOf = (c: SubjectListRow) => held(c.identifier)?.symbol || c.name || short(c.identifier);
   const byId = $derived(new Map((coins ?? []).map((c) => [c.id, c])));
   const coinHref = (c: SubjectListRow | undefined) => (c?.identifier ? `/coin/${encodeURIComponent(c.identifier)}` : '/research');
-  // the wallet's own order: biggest holding first; a coin not in the wallet (entered by name) after
+  // The wallet's order: biggest holding first. A coin not in the wallet, entered by name, comes after.
   const ordered = $derived([...(coins ?? [])].sort((a, b) => (held(b.identifier)?.value_usd ?? -1) - (held(a.identifier)?.value_usd ?? -1)));
   const openDive = (id: string) => dives.find((d) => d.subject_id === id && ['running', 'waiting', 'unfinished'].includes(rowState(d)));
   const ownExtra = $derived(own.filter((c) => !(coins ?? []).some((s) => s.identifier === c.mint)));
   const total = $derived((coins?.length ?? 0) + ownExtra.length);
-  // every question of yours, from the research subjects and from your other coins, each once, newest first
+  // Each of your questions, from the research subjects and your other coins, one time, newest first.
   const qs = $derived(
     [
       ...asks.map(({ id, ask }): Q => ({ key: ask.id, sym: symOf(byId.get(id)!), href: `${coinHref(byId.get(id))}#ask-${ask.id}`, question: ask.question, at: ask.created_at, status: ask.status })),
@@ -132,7 +132,7 @@
     for (const { id, ask } of asks) if (ask.status === 'done' && ask.finished_at && Date.parse(ask.finished_at) > t) out.push({ at: ask.finished_at, sym: symOf(byId.get(id)!), head: 'Your question was answered', text: `"${ask.question}"`, href: `${coinHref(byId.get(id))}#ask-${ask.id}` });
     return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
   });
-  // a coin researched for you is not left out, even when the wallet's own rules leave it out
+  // A coin with research for you always shows, even when the wallet's rules leave it out.
   const leftOut = $derived((hold?.left_out ?? []).filter((x) => !(coins ?? []).some((c) => c.identifier === x.mint) && !own.some((c) => c.mint === x.mint)).length);
   const whyWords = $derived.by(() => {
     const list = ownExtra.filter((c) => ownWhy[c.mint] === 'list').length, asked = ownExtra.filter((c) => ownWhy[c.mint] === 'asked').length;

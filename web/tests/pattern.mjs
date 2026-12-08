@@ -1,9 +1,10 @@
-// Your pattern and its prepared sale, as a signed-in wallet sees them. Stand-in answers, so the check needs no wallet
-// and signs nothing:
+// Your pattern and its prepared sale, as a signed-in wallet sees them. The answers are stand-ins.
+// Thus the check needs no wallet and signs nothing:
 //   node tests/pattern.mjs            (MANDATE_URL, default http://127.0.0.1:8803; SHOTS=dir to keep screenshots)
-// It fails when the wallet page has no "Your pattern", the sale sheet lacks the amount, the price impact, the least it
-// accepts or its two buttons, a coin's Yours block misses the sale, a signed-out visitor sees a pattern, or a page
-// stops with an error or scrolls sideways.
+// It fails when the wallet page has no "Your pattern".
+// It fails when the sale sheet lacks the amount, the price impact, the minimum or its two buttons.
+// It fails when a coin's Yours block has no sale, or a signed-out visitor sees a pattern.
+// It fails when a page stops with an error or scrolls sideways.
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url);
 const { chromium } = require('playwright');
@@ -24,7 +25,7 @@ const pattern = {
 };
 const src = { from: 'Jupiter', at: '2026-12-07T20:11:46Z', detail: '' };
 const fresh = () => ({ ...sale, prepared_at: new Date().toISOString(), expires_at: new Date(Date.now() + 60000).toISOString() });
-// the coin page's own answer is JUP's, read once (COIN_FROM, default MANDATE_URL), with the stand-in coin's address
+// The coin page's answer is JUP's, read one time (COIN_FROM, default MANDATE_URL), with the stand-in coin's address.
 const JUP = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 const coin = await fetch(`${process.env.COIN_FROM ?? base}/api/coin/${JUP}`).then((r) => r.text()).then((t) => JSON.parse(t.replaceAll(JUP, MINT).replaceAll('"JUP"', '"MYRO"')));
 const sale = {

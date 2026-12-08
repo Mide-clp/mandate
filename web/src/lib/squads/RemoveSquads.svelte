@@ -1,6 +1,6 @@
-<!-- The short confirmation before a Squads leaves this person's list, with Keep it focused. A saved Squads is removed:
-     Mandate forgets it for them. A Squads the wallet is a member of is hidden instead: hiding stops nothing, and its
-     rules keep being checked for the other members. -->
+<!-- The confirmation before a Squads leaves this person's list, with focus on Keep it.
+     For a saved Squads, Mandate forgets it for this person. A Squads of the wallet's own teams is hidden instead.
+     Hiding stops nothing. Mandate continues to check its rules for the other members. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { short } from '$lib/format';

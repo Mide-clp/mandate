@@ -1,5 +1,5 @@
-<!-- Sign in: a wallet signs one message that proves the address is its own. The message is shown in full, as the
-     server wrote it, before the wallet asks. Mandate then reads that wallet's coins from Solana. -->
+<!-- Sign in: a wallet signs one message to prove that it owns the address.
+     The page shows the server's full message before the wallet asks. Then Mandate reads the wallet's coins from Solana. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -84,7 +84,6 @@
         flowSigned = f;
         return set('signed');
       }
-      // signed in: Your coins is this wallet's holdings
       close();
       goto('/');
     } catch (e) {

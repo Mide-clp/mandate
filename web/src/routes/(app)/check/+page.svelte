@@ -1,7 +1,8 @@
-<!-- Squads, with no address: one field and "Check this Squads". Signed in, the teams the wallet is a member of come
-     first (what needs a signer on top), then Your Squads, then Check another Squads; never a jump to one team. A
-     Squads checked here is kept in Your Squads. A member's Squads can be hidden from these lists (hiding stops
-     nothing for the team); a saved one can be removed. Hidden ones are listed at the foot. -->
+<!-- Squads, with no address: one field and "Check this Squads".
+     Signed in, the wallet's teams come first, with the items that need a signer on top. Then Your Squads, then Check another Squads.
+     The page never jumps to one team. A Squads checked here goes into Your Squads.
+     A person can hide a member's Squads from these lists. Hiding stops nothing for the team.
+     A person can remove a saved Squads. Hidden Squads are listed at the foot. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { app } from '$lib/state/app.svelte';
@@ -44,7 +45,7 @@
   const broken = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'breached').length;
   const outside = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'tripping').length;
   const rank = (r: Row) => (r.fix ? 0 : broken(r) ? 1 : outside(r) ? 2 : 3);
-  // a team the person hid is left out here, and listed under the hidden ones
+  // A team that the person hid shows only under the hidden ones.
   const shownTeams = $derived((teams ?? []).filter((t) => !mine.isHidden(t.treasury.multisig)));
   const n = $derived(shownTeams.length);
   const waiting = $derived(shownTeams.filter((t) => t.fix).length);
@@ -53,12 +54,12 @@
     `You are a member of ${plural(n, 'Squads', 'Squads')} on Mandate.` + (waiting ? ` ${NUM[waiting] ?? waiting} ${waiting === 1 ? 'has' : 'have'} a change suggested.` : '')
   );
 
-  // Your Squads (signed in): saved ones and the ones the wallet is a member of, each with its newest check-up
+  // Your Squads (signed in): saved Squads and the wallet's teams, each with its newest check-up.
   $effect(() => {
     void app.wallet;
     mine.load();
   });
-  // a team kept on Mandate is shown above with its rules; the rest are listed here
+  // A team kept on Mandate shows above, with its rules. The rest show here.
   const yours = $derived(mine.shown.filter((s) => !(teams ?? []).some((t) => t.treasury.multisig === s.multisig)));
   const hiddenList = $derived(mine.hiddenOnes);
   let showHidden = $state(false);
@@ -66,7 +67,7 @@
   async function unhide(s: MySquad) {
     unhideSaid = await mine.hide(s.multisig, false);
   }
-  // a kept team's row in Your teams, as the Hide confirmation takes it
+  // A kept team's row in Your teams, in the form that the Hide confirmation takes.
   const asMine = (t: Row): MySquad => mine.of(t.treasury.multisig) ?? { multisig: t.treasury.multisig, name: t.name, saved: false, member: true, team_id: t.id, vault: t.treasury.vault ?? '', vault_total_usd: null, line: '', checkup: null, added_at: '' };
   let naming = $state<string | null>(null);
   let removing = $state<string | null>(null);
@@ -103,7 +104,7 @@
     going = true;
     const r = await resolve(v);
     going = false;
-    // a plain wallet is not a Squads: the check-up page says there is nothing to check there, and offers its coins
+    // A plain wallet is not a Squads. The check-up page says there is nothing to check, and offers its coins.
     if (r && (r.kind === 'mint' || r.kind === 'coin')) goto(`/coin/${encodeURIComponent(r.id || v)}`);
     else {
       if (!r || r.kind === 'squads' || r.kind === 'vault') mine.keep(v);
@@ -263,7 +264,7 @@
   .mine .rmw { max-width: 520px; }
   @media (max-width: 860px) {
     .teams > a, .after > li, .mine .my { grid-template-columns: 1fr; gap: 4px; }
-    /* stacked, the field keeps its height */
+    /* In a stack, the field keeps its height. */
     .field input { flex: none; }
     .teams a.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
   }

@@ -1,4 +1,4 @@
-<!-- The research behind the page: what the deep dive found, in the reader's words, with a way into the deep dive. -->
+<!-- The research behind the page: what the deep dive found, in the reader's words, with a link to the deep dive. -->
 <script lang="ts">
   import type { CoinResearch } from './api';
   import { benchWord, claims, diveView, of100, partWord, ratingWord, rowState, readerLines, noStance, RESEARCHERS } from './words';
@@ -19,7 +19,7 @@
   const sure = $derived(of100(rep?.confidence));
   const strength = $derived(rep?.score_total != null ? Math.round(rep.score_total) : null);
   const parts = $derived(Object.entries(rep?.score_components?.components ?? {}).filter(([, p]) => p && p.max > 0));
-  // the newest deep dive that has not ended in a report: research going on now
+  // The newest deep dive with no report yet: the research in progress.
   const open = $derived(r.dives.find((d) => ['running', 'waiting', 'unfinished'].includes(rowState(d)) && (!rep || Date.parse(d.started_at) > Date.parse(rep.created_at))) ?? null);
   const pending = $derived(!rep && !open && (r.finding?.research?.running || !!r.finding?.research?.job_status));
   const diveHref = $derived(dive ? `/research/deep-dive/${encodeURIComponent(dive.bundle.id)}` : null);

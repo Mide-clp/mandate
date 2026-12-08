@@ -1,6 +1,7 @@
-<!-- Record: the calls Mandate made on the coins of the wallet in view (signed in, or entered), checked after 7 days,
-     right or wrong, newest first. Nobody sees a note on a coin they did not bring. With no wallet in view, the two ways
-     in. One line, with no coin named, says how Mandate's calls have done overall, and how they are graded. -->
+<!-- Record: Mandate's calls on the coins of the wallet in view, newest first. The wallet is signed in or entered.
+     Each call is checked after 7 days, right or wrong. Nobody sees a note on a coin they did not bring.
+     With no wallet in view, the page shows the two ways in.
+     One line, with no coin named, gives the result of all Mandate's calls and the method of the grade. -->
 <script lang="ts">
   import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import Credit from '$lib/research/Credit.svelte';
@@ -31,7 +32,7 @@
     err = '';
     if (a) getRecord(a).then((x) => view.address === a && (r = x), (e) => view.address === a && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.'));
   });
-  // Mandate's calls overall, as one line with no coin named; a rate only once 10 calls are graded
+  // All Mandate's calls, as one line with no coin named. A rate shows only after 10 graded calls.
   const overall = $derived.by(() => {
     if (!all || typeof all.graded !== 'number') return '';
     if (all.line) return all.line; // core's own line, so the page and the answer never differ
@@ -79,7 +80,7 @@
   };
   const bench = (x: RecordRow) => (x.call?.benchmark === 'BTC' ? 'Bitcoin' : x.call?.benchmark || 'SOL');
 
-  // every checked call as a dot: where the coin ended against its benchmark, and whether the call was right
+  // Each checked call is a dot: the coin's end against its benchmark, and if the call was right.
   const W = 1176, H = 150, L = 8, mid = H - 34;
   const xs = (v: number) => L + ((Math.max(-15, Math.min(15, v)) + 15) / 30) * (W - 2 * L);
   const dots = $derived.by(() => {
@@ -182,7 +183,7 @@
             {/each}
           </tbody>
         </table>
-        <!-- each call is marked against SOL with CoinGecko's prices -->
+        <!-- Each call is graded against SOL with CoinGecko's prices. -->
         <Credit kind="price" />
         {#if list.length > shown}<p class="morep"><button class="btn sm" onclick={() => (shown += 20)}>{list.length - shown <= 20 ? (list.length - shown === 1 ? 'Show the other note' : `Show the other ${list.length - shown}`) : 'Show 20 more'}</button>{#if list.length - shown > 20} <span class="faint">{list.length - shown} more notes</span>{/if}</p>{/if}
       {:else}

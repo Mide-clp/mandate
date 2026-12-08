@@ -1,5 +1,5 @@
-<!-- How it works: a coin, from the wallet to the result a week later. Then the words Mandate uses.
-     The hours, days and thresholds are read from the service as it runs. -->
+<!-- How it works: a coin, from the wallet to the result a week later. Then the words that Mandate uses.
+     The hours, days and thresholds come live from the service. -->
 <script lang="ts">
   import { view } from '$lib/state/view.svelte';
   import { getGuide, hourUTC, type GuideFacts } from '$lib/activity';

@@ -1,10 +1,10 @@
-// The words the research is read in, and the views the pages draw from the engine's answers. A reader sees what was
-// found and where it came from, never how the work was done.
+// The research's words, and the views that the pages make from the engine's answers.
+// A reader sees the findings and their sources, never the method of the work.
 import type { Attack, Dive, DiveRow, DiveRun, Evidence, Predicate, ReportAnswer, ReportCall } from './api';
 import type { St } from '$lib/kit/icons';
 import { dd } from '$lib/desk';
 
-/** A time in the header's words: the hour in local time when it is today, the day otherwise. */
+/** A time in the header's words: today, the hour in local time; else the day. */
 const whenWords = (iso: string) => {
   const t = new Date(iso), now = new Date();
   return t.toDateString() === now.toDateString()
@@ -12,7 +12,7 @@ const whenWords = (iso: string) => {
     : dd(iso).replace(' ', '\u00a0');
 };
 
-/** The coin header's dates, one set of words on every layout: "Researched 7 Dec · Updated 09:19, next update 11:00". */
+/** The coin header's dates, the same on every layout: "Researched 7 Dec · Updated 09:19, next update 11:00". */
 export function bylineWords(researched: string | null | undefined, updated: string | null | undefined, next: string | null | undefined): string {
   const parts: string[] = [];
   if (researched) parts.push(`Researched ${dd(researched).replace(' ', '\u00a0')}`);
@@ -37,13 +37,13 @@ const WEIGHT: Record<string, number> = { primary: 100, secondary: 60, official: 
 
 export const host = (url: string | null | undefined) => {
   try {
-    // a source read through its data service is named by its own site, never by the service's address
+    // A source read through a data service shows the name of its own site, not the service's address.
     return url ? new URL(url).hostname.replace(/^(www|api|pro-api)\./, '') : '';
   } catch {
     return '';
   }
 };
-/** Only a web address is ever linked. */
+/** Only a web address gets a link. */
 export const safeUrl = (url: string | null | undefined) => (url && /^https?:\/\//i.test(url) && !/^https?:\/\/(pro-)?api\./i.test(url) ? url : null);
 
 const BENCH: Record<string, string> = { BTC: 'Bitcoin', SOL: 'SOL', ETH: 'Ether' };
@@ -59,7 +59,7 @@ export function ratingWord(direction: string | null | undefined): string {
 export const of100 = (v: number | null | undefined) => (v == null ? null : Math.round(v <= 1 ? v * 100 : v));
 
 export type ClaimRow = { key: string; text: string; url: string | null; host: string; trust: string; weight: number; side: 'for' | 'against'; kept: boolean; role: string };
-/** Each claim once, with whether it held up: a claim the case against disproved is taken out. */
+/** Each claim one time, with its result. A claim that the case against disproved is removed. */
 export function claims(evidence: Evidence[], attacks: Attack[]): ClaimRow[] {
   const out = new Set(attacks.filter((a) => a.verdict === 'refuted').map((a) => a.target_claim_id));
   return evidence.map((e) => ({
@@ -78,7 +78,7 @@ export const diveState = (status: string, hasReport: boolean): DiveState =>
 export const DIVE_MARK: Record<DiveState, [St, string]> = { done: ['holds', 'Finished'], running: ['w', 'In progress'], waiting: ['unknown', 'Not started yet'], unfinished: ['unknown', 'Did not finish'], empty: ['unknown', 'Ended without a report'] };
 export const rowState = (d: DiveRow): DiveState => diveState(d.status, d.status !== 'done' || !!d.report_id);
 
-/** One researcher's latest go, of the several the dive may hold. */
+/** One researcher's latest attempt. A dive can hold several. */
 export function latestRun(runs: DiveRun[], role: string): DiveRun | null {
   const mine = runs.filter((r) => r.role === role).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
   return mine.at(-1) ?? null;
@@ -86,13 +86,13 @@ export function latestRun(runs: DiveRun[], role: string): DiveRun | null {
 export const runWord = (r: DiveRun | null, over: boolean): [string, 'check' | 'clock' | 'dash'] =>
   !r ? [over ? 'Did not take part' : 'Not started yet', 'dash'] : r.status === 'done' ? ['Finished', 'check'] : r.status === 'running' ? ['Researching now', 'clock'] : r.status === 'failed' || r.status === 'cancelled' ? ['Did not finish', 'dash'] : ['Not started yet', 'dash'];
 
-/** A researcher's own summary, shown only when it reads as research: one that talks about how the work ran is left out. */
+/** A researcher's own summary. A summary about the method of the work does not show. */
 const INSIDE = /\b(sessions?|budgets?|tool (?:calls?|execution)|prompts?|no usable data|unconfigured|not configured|credentials?|API (?:keys?|records|data|distribution)|read API|research modules?|confidence cap(?:s|ped)?|capping confidence|timeouts?|data gaps|after \d+ turns|contrarian|synthesis)\b/i;
 export const readerText = (t: string | null | undefined) => (t && !INSIDE.test(t) ? t : '');
 
-/** Lines the research wrote, as a reader gets them: its own reference marks taken off, and any line about how the work ran left out. */
+/** The research's lines for a reader. Reference marks are removed. Lines about the method of the work do not show. */
 const WHY = '(?:fail(?:ed|s|ure)?|errors?|RPC|APIs?|limits?|rate.?limit(?:ed|s)?|time(?:d)? ?outs?|restrict(?:ed|ions?)|unavailable|get[A-Z]\\w+)';
-/** A line without the tail that says why a read failed: the bracket at its end, or the "due to" after it. */
+/** Removes the tail that says why a read failed: the bracket at the end, or the "due to" part. */
 export const noWhy = (t: string) => {
   const cut = t.replace(new RegExp(`\\s*\\([^()]*\\b${WHY}\\b[^()]*\\)\\s*(\\.?)\\s*$`), '$1').replace(new RegExp(`,?\\s+due to\\b[^.]*\\b${WHY}\\b[^.]*(\\.?)\\s*$`), '$1');
   return cut.trim().length > 12 ? cut.trim() : t;
@@ -102,8 +102,8 @@ export const readerLines = (lines: (string | null | undefined)[] | null | undefi
 
 const trim0 = (n: number, d = 1) => String(Number(n.toFixed(d)));
 const dollars = (v: number) => (v >= 1e9 ? `$${trim0(v / 1e9, 2)} billion` : v >= 1e6 ? `$${trim0(v / 1e6)} million` : `$${v.toLocaleString('en-US')}`);
-/** Research text as a reader gets it: numbers with their signs and units, "the view" for the research's own word for it. */
-/** The engine's own names for the figures it reads ("Value.market_cap"), as the reader says them. */
+/** Research text for a reader: numbers with their signs and units. "the view" replaces the research's own term. */
+/** The engine's names for the figures it reads ("Value.market_cap"), in the reader's words. */
 const FIELDS: Record<string, string> = {
   market_cap: 'the market value', fdv: 'the fully diluted value', price: 'the price', price_usd: 'the price', volume_24h: 'trading over 24 hours',
   volume_vs_20d: 'trading volume against its 20-day average', volume_vs_30d: 'trading volume against its 30-day average', liquidity_usd: 'the money in its pools',
@@ -111,7 +111,7 @@ const FIELDS: Record<string, string> = {
 };
 const FIELD = /\b(?:Value|Flow|Chain|Supply|Market|Price|Holders|Pools|Liquidity|Social|Momentum)\.([a-z][a-z0-9_]*)\b/g;
 const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-/** Field paths become the reader's words, or their sentence goes; loose figures are rounded as the page rounds them. */
+/** Field paths become the reader's words, or their sentence is removed. Other figures are rounded like the page. */
 const plainFigures = (t: string) =>
   t
     .split(/(?<=[.!?])\s+/)
@@ -124,7 +124,7 @@ const plainFigures = (t: string) =>
 export const tidy = (t: string | null | undefined) =>
   plainFigures(t ?? '')
     .replace(/(-?)\$?(\d[\d,]*(?:\.\d+)?)\s*USD\b/g, (_, neg: string, n: string) => (neg ? '−' : '') + dollars(Number(n.replace(/,/g, ''))))
-    // engine shorthand: "78M USD" is $78M, "11.88x" is 11.88 times, "24h" is 24-hour
+    // The engine's short forms: "78M USD" is $78M, "11.88x" is 11.88 times, "24h" is 24-hour.
     .replace(/(?<![\w.$])(\d+(?:\.\d+)?)\s*([KMB])\s+USD\b/g, (_, n: string, u: string) => '$' + n + u)
     .replace(/(?<![\w.])(\d+(?:\.\d+)?)x\b/g, (_, n: string) => trim0(Number(n), 2) + ' times')
     .replace(/(?<![\w.])(\d+)h\b/g, (_, n: string) => n + '-hour')
@@ -137,13 +137,13 @@ export const tidy = (t: string | null | undefined) =>
     .replace(/\b(\w+) \(\1\)/g, '$1')
     .replace(/\b(\w[\w ]*?) protocol has an? (\w+) of (\$[\d.]+(?: (?:thousand|million|billion))?)/g, '$1 holds $3 in $2')
     .replace(/\$(\d+)\.(\d*?)0+ (thousand|million|billion)\b/g, (_, i: string, f: string, u: string) => `$${i}${f ? '.' + f : ''} ${u}`)
-    // a dollar figure under a million reads to two figures, as the page says money elsewhere: "about $680,000"
+    // A dollar figure under a million has two significant figures, like money on the page: "about $680,000".
     .replace(/(\babout )?\$(\d{1,3},\d{3})(?![\d,]|\.\d)/g, (_, ab: string | undefined, n: string, at: number, all: string) => `${/^\s*$|[.!?]\s+$/.test(all.slice(0, at)) ? 'About' : 'about'} $${twoFigures(Number(n.replace(/,/g, '')))}`)
     .replace(/^[^"“”]*$/, (x) => x.replace(/\btokens\b/g, 'coins').replace(/\btoken\b/g, 'coin'));
 /** 676,584 to two significant figures, with commas: "680,000". */
 const twoFigures = (v: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return (Math.round(v / p) * p).toLocaleString('en-US'); };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "2026-12-07" as the page says a day: "7 Dec", with the year when it is not this year. */
+/** "2026-12-07" is "7 Dec". A date in another year also shows the year. */
 const isoDay = (y: string, m: string, d: string) => `${Number(d)} ${MON[Number(m) - 1] ?? m}${Number(y) === new Date().getUTCFullYear() ? '' : ' ' + y}`;
 const UNIT: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9 };
 /** A large number in words, two figures where it needs them: 2,672,053 is "2.7 million", 705,272,243 "705 million". */
@@ -152,15 +152,15 @@ const inWords = (v: number) => {
   const x = v / d, r = x >= 10 ? Math.round(x) : Math.round(x * 10) / 10;
   return w ? `${r} ${w}` : String(r);
 };
-/** Mandate never says buy, sell or avoid: a sentence that names a stance is left out. */
+/** Mandate never says buy, sell or avoid. A sentence that names a stance is removed. */
 const STANCE = /\b(stance|(?:should|must|time to) (?:buy|sell|avoid|exit|accumulate)|we recommend|recommendation)\b/i;
 export const noStance = (t: string | null | undefined) =>
   tidy(t).split(/(?<=[.!?])\s+/).filter((x) => x && !STANCE.test(x)).join(' ');
 
-/** A deep dive as it is read: each researcher's claims, the case against with what became of each claim, the sources. */
+/** A deep dive for a reader: each researcher's claims, the case against with the result for each claim, and the sources. */
 export function diveView(d: Dive, rep: ReportAnswer | null) {
   const every = claims(rep?.evidence ?? [], d.attacks);
-  // the four researchers' claims are the ones counted; what the fifth brought is read in the case against
+  // Only the four researchers' claims count. The fifth's findings show in the case against.
   const all = every.filter((c) => RESEARCHERS.some(([k]) => k === c.role));
   const byKey = new Map(every.map((c) => [c.key, c]));
   const over = d.bundle.status === 'done' || d.bundle.status === 'failed' || d.bundle.status === 'cancelled';
@@ -202,7 +202,7 @@ export function predState(p: Predicate): [St, string] {
 const WEIGHTS: Record<string, string> = { fatal: 'The view depends on this', structural: 'Weakens the view', watch: 'Worth watching' };
 export const predWeight = (p: Predicate) => WEIGHTS[p.severity] ?? '';
 
-/** "below fair value", from the gap between price and worth. */
+/** "below fair value", from the gap between the price and the fair value. */
 export function valueWord(gap: number | null | undefined, word?: string | null): string {
   if (gap == null) return word ? word.charAt(0).toUpperCase() + word.slice(1) : '';
   if (Math.abs(gap) < 5) return 'Close to fair value';
@@ -211,9 +211,9 @@ export function valueWord(gap: number | null | undefined, word?: string | null):
 export const big = (v: number | null | undefined) =>
   v == null ? '' : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
 
-/** An answer cut into its words and the sources it cites: "[S5, W6]" or "(S5)" become the sources with those refs, in
- * order and once each; a ref none of the sources carries is left out, and so is the bracket. A stop just after the
- * refs comes before the chips. */
+/** Splits an answer into its words and the sources that it cites. "[S5, W6]" or "(S5)" become those sources.
+ * Each source shows one time, in order. A ref with no source is removed, with its bracket.
+ * A full stop just after the refs moves before the chips. */
 export type Cited<T> = { text: string } | { src: T };
 export function citeRefs<T extends { ref?: string }>(text: string, sources: T[] | null | undefined): Cited<T>[] {
   const by = new Map((sources ?? []).filter((x) => x.ref).map((x) => [x.ref!.toUpperCase(), x]));
@@ -223,7 +223,7 @@ export function citeRefs<T extends { ref?: string }>(text: string, sources: T[] 
   for (const m of text.matchAll(re)) {
     if (m.index! > at) out.push({ text: text.slice(at, m.index) });
     at = m.index! + m[0].length;
-    // a full stop or comma right after the refs goes before the chips, so it never starts a line of its own
+    // A full stop or comma just after the refs moves before the chips. Thus it never starts a line.
     const stop = /^[.,;:!?]/.exec(text.slice(at));
     if (stop) (out.push({ text: stop[0] }), (at += 1));
     const seen = new Set<string>();
@@ -236,9 +236,9 @@ export function citeRefs<T extends { ref?: string }>(text: string, sources: T[] 
   return out;
 }
 
-/** "What Mandate could not check" as plain lines: the coin's missing facts and the read's gaps merged, each said once,
- *  with the coin's symbol. Field names, ids, "=None" and "snapshot(s)" never reach the page; a line still holding one
- *  is left out. */
+/** "What Mandate could not check" as plain lines, with the coin's symbol. It merges missing facts and read gaps.
+ *  Each line shows one time. Field names, ids, "=None" and "snapshot(s)" never reach the page.
+ *  A line that still holds one of these is removed. */
 export function plainGaps(missing: { label?: string; reason: string }[], gaps: { line: string }[], sym: string): string[] {
   const out: string[] = [];
   const add = (l: string) => { if (l && !out.includes(l)) out.push(l); };
@@ -249,7 +249,7 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
     t = t.trim();
     if (/GitHub repository|developer_data|code repository|issue counts|total_issues|pull_requests|commit_count/i.test(t))
       return `CoinGecko lists no code repository for ${S}, so there is no code activity to show.`;
-    // a source line that does not name its source says nothing the reader can use
+    // A source line with no source name is no use to the reader.
     if (/^Mandate could not read the source\b/.test(t)) return '';
     if (/not a chain DefiLlama tracks/i.test(t)) return `DefiLlama does not list ${S}, so there is no number for money held in it.`;
     let m = t.match(/^Only (\d+) day\(s\) of Mandate's own (\w+) read\w*; a condition needs (\d+)\.?$/);
@@ -263,20 +263,20 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
     }
     t = t.replace(/\bfor [a-z0-9]+(?:-[a-z0-9]+)+\b/g, `for ${S}`).replace(/(\d+) day\(s\)/g, (_, n) => `${n} ${n === '1' ? 'day' : 'days'}`);
     if (RAW.test(t) || /\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/.test(t)) return '';
-    // a reason that does not name its fact keeps the fact's own label in front of it
+    // A reason with no fact name gets the fact's label in front of it.
     const l = plainLabel(label);
     if (l && /^Mandate (did|could) not read this coin/.test(t)) return `${l.replace(/\.$/, '')}. ${t}`;
     // the coin by its symbol: "Mandate has read JTO's Discord", "money kept in JTO's app"
     return t.replace(/^Mandate has read (Telegram|Discord|X) /, `Mandate has read ${S}'s $1 `).replace(/\bthis coin's\b/g, `${S}'s`).replace(/\bfor this coin\b/g, `for ${S}`);
   };
   for (const x of missing) add(say(x.reason, x.label));
-  // a gap with no label repeats a missing fact's reason: the labelled line already says it
+  // A gap with no label repeats a missing fact's reason. The labelled line already says it.
   for (const g of gaps) { const l = say(g.line); if (!l.startsWith('Mandate has no social numbers') && !out.some((o) => o.endsWith(' ' + l))) add(l); }
-  // a channel with no numbers yet goes when another line shows it has some
+  // Remove a channel with no numbers when another line shows numbers for it.
   return out.filter((o) => {
     const n = o.match(/^Mandate has no (\w+) numbers for /);
     if (n) return !out.some((x) => x.includes(`'s ${n[1]} numbers from`) || x.includes(`'s ${n[1]} on `));
-    // one code line: "no code repository" already says there is no code activity
+    // Keep one code line. "no code repository" already says there is no code activity.
     return !(/^CoinGecko has no code activity\b/.test(o) && out.some((x) => x.startsWith('CoinGecko lists no code repository')));
   });
 }

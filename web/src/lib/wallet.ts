@@ -1,7 +1,8 @@
-// Browser wallets for sign-in, with no SDK: the Wallet Standard (how Phantom, Solflare, Backpack and others announce
-// themselves to a page) and, for wallets that only inject a provider, their window object. Mandate asks a wallet for
-// two things: to sign the sign-in message's text, and, when the person chooses "Sign in your wallet" on a prepared
-// sale, to show that sale and, if they sign it, send it. Mandate never holds a key, never signs and never sends.
+// Browser wallets for sign-in, with no SDK. It uses the Wallet Standard, which Phantom, Solflare, Backpack and others use.
+// For wallets that only inject a provider, it uses their window object.
+// Mandate asks a wallet for two things. First, to sign the text of the sign-in message.
+// Second, for "Sign in your wallet" on a prepared sale: to show the sale, and to send it if the person signs.
+// Mandate never holds a key, never signs and never sends.
 
 export type Wallet = {
   name: string;
@@ -10,12 +11,12 @@ export type Wallet = {
   connect(): Promise<string>;
   /** Signs the message's UTF-8 bytes and returns the 64-byte signature. */
   signMessage(message: string): Promise<Uint8Array>;
-  /** Shows the unsigned transaction in the wallet; if the person signs, the wallet sends it. Returns the signature
-   *  (base58). Absent when the wallet cannot do this from a web page. */
+  /** Shows the unsigned transaction in the wallet. If the person signs, the wallet sends it.
+   *  Returns the signature (base58). Absent when the wallet cannot do this from a web page. */
   signAndSend?(tx: Uint8Array, chain: string): Promise<string>;
 };
 
-/** The wallets the design names, in its order. Others found in the browser are listed after them. */
+/** The named wallets, in order. Other wallets in the browser come after them. */
 export const KNOWN = ['Phantom', 'Solflare', 'Backpack'] as const;
 
 type StdAccount = { address: string; publicKey: Uint8Array };
@@ -41,7 +42,7 @@ function listen() {
   try {
     window.dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: api }));
   } catch {
-    /* an old browser without CustomEvent detail: only injected providers are found */
+    /* A browser without CustomEvent detail finds only injected providers. */
   }
 }
 
@@ -110,8 +111,8 @@ function fromInjected(name: string, p: Injected | undefined): Wallet | null {
   return out;
 }
 
-/** Every wallet in this browser that can sign a message. Wallets announce themselves a moment after load, so this
- *  waits briefly before answering. */
+/** Every wallet in this browser that can sign a message. Wallets announce themselves shortly after load.
+ *  Thus this function waits a short time before it answers. */
 export async function findWallets(waitMs = 250): Promise<Wallet[]> {
   listen();
   await new Promise((r) => setTimeout(r, waitMs));
@@ -136,7 +137,7 @@ export async function findWallets(waitMs = 250): Promise<Wallet[]> {
 }
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-/** Bytes as base58, the way Solana writes signatures and addresses. */
+/** Bytes as base58, the format of Solana signatures and addresses. */
 export function base58(b: Uint8Array): string {
   const digits: number[] = [];
   for (const byte of b) {
@@ -163,7 +164,7 @@ export function base58(b: Uint8Array): string {
 /** The signature as base64, which the core's /auth/verify reads. */
 export const base64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 
-/** Whether a wallet error means the person said no (rather than something broke). */
+/** True when a wallet error means that the person refused, not that something broke. */
 export function refused(e: unknown): boolean {
   const err = e as { code?: number; name?: string; message?: string };
   return err?.code === 4001 || /reject|denied|declin|cancel/i.test(`${err?.name ?? ''} ${err?.message ?? ''}`);

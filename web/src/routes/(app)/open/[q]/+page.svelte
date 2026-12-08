@@ -1,6 +1,6 @@
-<!-- Opening what was entered. The page changes to this at once, while Mandate finds out whether an address is a
-     wallet, a coin or a Squads; then it gives way to that page. A read over 3 seconds says what it is doing, and a
-     read that stops says so here, with Try again. -->
+<!-- This page opens the entered text. It shows at once, while Mandate finds out if an address is a wallet, a coin or a Squads.
+     Then the correct page replaces it. A read over 3 seconds says what it does.
+     A read that stops says so here, with Try again. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import Resets from '$lib/kit/Resets.svelte';

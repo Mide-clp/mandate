@@ -1,5 +1,6 @@
-<!-- Keeping a check-up as rules. A member of the Squads chooses the rules and their limits, each shown with where it
-     stands at the check-up, and says what happens when one breaks. Nothing here moves money or changes the Squads. -->
+<!-- Keep a check-up as rules. A member of the Squads chooses the rules and their limits.
+     Each rule shows its value at the check-up. The member also says what happens when a rule breaks.
+     Nothing here moves money or changes the Squads. -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { page } from '$app/state';
@@ -32,7 +33,7 @@
     try {
       const r = await getWatch(address, { checkup: keptCheckup(address) });
       if (r.kind === 'wallet') return void goto(`/wallet/${encodeURIComponent(r.address ?? address)}`, { replaceState: true });
-      // a Squads that already has rules is the team's own page
+      // For a Squads that already has rules, this is the team's own page.
       if (r.team?.has_rules) return void goto(`/check/${encodeURIComponent(r.address ?? address)}`, { replaceState: true });
       w = r;
       for (const x of r.rules) {
@@ -89,7 +90,7 @@
     saveErr = '';
     try {
       const done = await saveWatch(w.address ?? address, { checkup: keptCheckup(address) }, kept.map((r) => ({ id: r.id, limit: limitOf(r)! })));
-      // "Only tell us here": suggesting is switched off for the team, with the same switch its rules page shows
+      // "Only tell us here" turns off suggestions for the team. The rules page shows the same switch.
       if (!propose) await api(teamPath(done.team.id, 'controls/propose'), send('PUT', { paused: true })).catch(() => {});
       forgetTeams();
       await app.refresh();

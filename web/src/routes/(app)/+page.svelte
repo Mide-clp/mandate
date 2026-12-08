@@ -1,6 +1,7 @@
-<!-- The first place. Signed in, it is your wallet's coins. Otherwise the front door, shown until a wallet is known.
-     Mandate is two equal halves: research on the coins you hold, and a check-up for your team's Squads. Both doors
-     have the same width and weight, then the page shows how they join. Mandate never lists or suggests coins. -->
+<!-- The first place. Signed in, it shows your wallet's coins. Otherwise it shows the front door until a wallet is known.
+     Mandate has two equal halves: research on the coins you hold, and a check-up for your team's Squads.
+     Both doors have the same width and weight. Below them, the page shows how they join.
+     Mandate never lists or suggests coins. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import WalletPage from '$lib/kit/WalletPage.svelte';
@@ -16,7 +17,7 @@
   import Foot from '$lib/kit/Foot.svelte';
 
   let bad = $state('');
-  // the Squads door: an address that cannot be one is said at once; a whole one opens its check-up page straight away
+  // The Squads door says at once when the text cannot be an address. A full address opens its check-up page at once.
   let sq = $state('');
   let sqBad = $state('');
   let sqGoing = $state(false);
@@ -131,7 +132,7 @@
 <style>
   .hero { padding: 24px 0 0; max-width: 900px; }
   .hero .h1 { font-size: 52px; max-width: 24ch; margin: 14px 0 16px; }
-  /* the two front doors, side by side, one rule between them */
+  /* The two front doors, side by side, with one rule between them. */
   .ways { display: grid; grid-template-columns: 1fr 1fr; margin-top: 40px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
   .ways > div { padding: 26px 40px 30px 0; min-width: 0; }
   .ways > div + div { padding: 26px 0 30px 40px; border-left: 1px solid var(--rule); }
@@ -150,7 +151,7 @@
   .ways .field.sq:focus-within { box-shadow: 0 0 0 3px var(--green-wash); }
   .ways .field.sq .btn { height: 44px; white-space: nowrap; }
   .join { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
-  /* align-content: start keeps each step's text under its heading when a longer step makes the row taller */
+  /* align-content: start keeps each step's text under its heading when a longer step makes the row taller. */
   .join li { padding: 18px 0; display: grid; grid-template-columns: 28px 1fr; gap: 4px 8px; align-content: start; }
   .join .n { font: 500 22px var(--serif); color: var(--ink-3); grid-row: 1 / span 2; }
   .join b { font: 500 20px/1.25 var(--serif); }

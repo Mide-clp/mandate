@@ -1,6 +1,6 @@
-// Squads in the new look: which team a Squads address is (for a signed-in member), what a team's pages read, and how
-// a rule's state and a check-up's grade print. Team data is read through /api/t/{team}/..., which the core gives to
-// members only; an address with no team the visitor may read shows its check-up.
+// Squads pages: the team of a Squads address for a signed-in member, the team's reads, and how states and grades print.
+// Team data comes through /api/t/{team}/... The core gives it to members only.
+// An address with no team that the visitor can read shows its check-up.
 import { api, send, teamPath } from '$lib/api';
 import { app } from '$lib/state/app.svelte';
 import { firstCheck, hhmm, short } from '$lib/format';
@@ -12,9 +12,10 @@ import type { Activity, Line, Me, Policy, Treasury } from '$lib/types';
 
 export const FIXED = 'Mandate suggests the change; a member proposes and approves it in Squads.';
 
-/** A change Mandate suggests when a rule of a kept team breaks: what to change, why, the exact values to enter and the
- *  steps in the Squads app. Mandate builds no transaction and signs nothing; a member proposes it in Squads. Done when
- *  Solana shows the change; dismissed by a member. GET /api/suggestions, /api/suggestions/{id}, POST …/{id}/dismiss. */
+/** A change that Mandate suggests when a rule of a kept team breaks. It gives the change, the reason, the exact values and the steps in Squads.
+ *  Mandate builds no transaction and signs nothing. A member proposes the change in Squads.
+ *  It is done when Solana shows the change. A member can dismiss it.
+ *  Routes: GET /api/suggestions, /api/suggestions/{id}, POST …/{id}/dismiss. */
 export type Suggestion = {
   id: number;
   kind: 'sell' | 'threshold';
@@ -31,17 +32,17 @@ export type Suggestion = {
   ended_by: string | null;
 };
 
-/** name is the name a team was given; empty when it has none (the core then calls it "Squads" and its short address). */
+/** The team's name. Empty when it has none. Then the core calls it "Squads" and its short address. */
 export type TeamAt = { id: number; name: string; treasury: Treasury };
 const given = (name: string | null | undefined) => (!name || /^Squads \S+(…|\.\.\.)\S+$/.test(name.trim()) ? '' : name.trim());
-/** A team in a title or a link: its name, or its address once, in the one short form. */
+/** A team in a title or a link: its name, else its address one time, in the short form. */
 export const teamTitle = (t: TeamAt) => t.name || short(t.treasury.multisig);
-/** A sentence of the core's as the pages say it. */
+/** A sentence from the core, as the pages show it. */
 export const say = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) => plain(s, lines);
 
 let key = '';
 let mine: Promise<TeamAt[]> = Promise.resolve([]);
-/** The teams of the signed-in wallet, each with its Squads as Mandate last read it. */
+/** The teams of the signed-in wallet, each with its Squads from Mandate's last read. */
 export function myTeams(): Promise<TeamAt[]> {
   const teams = app.signedIn ? (app.me?.teams ?? []) : [];
   const k = `${app.wallet ?? ''}:${teams.map((t) => t.id).join(',')}`;
@@ -51,7 +52,7 @@ export function myTeams(): Promise<TeamAt[]> {
   }
   return mine;
 }
-/** The team behind a Squads address (or its treasury's address), when the signed-in wallet is a member of it. */
+/** The team of a Squads address or its treasury address, when the signed-in wallet is a member. */
 export async function teamAt(address: string): Promise<TeamAt | null> {
   return (await myTeams()).find((t) => t.treasury.multisig === address || t.treasury.vault === address) ?? null;
 }
@@ -77,7 +78,6 @@ export const getControls = (team: number) => api<Controls>(teamPath(team, 'contr
 export const getTeamMe = (team: number) => api<Me>(teamPath(team, 'me'));
 export const canWrite = (me: Me | null) => !!me?.access && me.access !== 'viewer';
 
-/** A rule as PUT /api/policy takes it. */
 export const lineBody = (l: Line, threshold = l.threshold) => ({
   line_id: l.line_id, metric: l.metric, op: l.op, threshold, unit: l.unit, severity: l.severity, consecutive_checks: l.consecutive_checks, min_hours: l.min_hours ?? 0, params: l.params ?? {}
 });
@@ -102,7 +102,7 @@ export function lineSub(l: Line): string {
   return '';
 }
 export const lineText = (l: Line, lines: Line[]) => plain(l.sentence, lines).replace(/\.$/, '');
-/** One box of the 24-hour strip: within, outside, the breaking run, or not read. */
+/** One box of the 24-hour strip: within, outside, the broken run, or not read. */
 export function hours(l: Line): ('' | 'o' | 'b' | 'u')[] {
   const s = (l.series ?? []).slice(-24);
   const out = s.map((v) => (v == null ? 'u' : bad(l, v) ? 'o' : '')) as ('' | 'o' | 'b' | 'u')[];
@@ -114,7 +114,7 @@ export function hours(l: Line): ('' | 'o' | 'b' | 'u')[] {
   return out;
 }
 
-/** A rule Mandate can check, as a sentence with its limit, like the kept rules. */
+/** A rule that Mandate can check, as a sentence with its limit, like the kept rules. */
 export function metricSentence(m: Metric): string {
   const l = { unit: m.unit }, v = m.default_threshold, lim = fmtv(l, Math.abs(v), false, 'limit');
   switch (m.metric) {
@@ -134,7 +134,7 @@ export function metricSentence(m: Metric): string {
 // ---- how a check-up's grade prints ----
 export const gradeSt = (g: string): St => (g === 'good' ? 'holds' : g === 'work' ? 'broken' : 'unknown');
 
-/** What happened in a team: the word and the mark of each kind of line. */
+/** A team's events: the word and the mark of each kind of line. */
 export function actMark(a: Activity): [St, string] {
   const s = a.sentence;
   if (a.kind === 'line_breached') return ['broken', 'A rule broke'];
@@ -150,7 +150,7 @@ export function actMark(a: Activity): [St, string] {
 }
 export const when = (iso: string | null | undefined) => ddt(iso).replace(/ UTC$/, '');
 
-// ---- the check-up of an address, kept for this tab so a reload follows the same one ----
+// ---- the check-up of an address. This tab keeps it, so a reload shows the same check-up. ----
 const ck = (a: string) => `m-checkup-at:${a}`;
 export function keptCheckup(address: string): string | null {
   try {

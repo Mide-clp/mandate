@@ -1,5 +1,4 @@
-// Shapes of the core's replies that the shell and the front door read. Other screens add
-// their own; fields the design reads that the API does not have yet are listed in the design notes.
+// Shapes of the core's replies that the shell and the front door read. Other screens add their own shapes.
 
 export type Mode = {
   /** setup: keys are missing, and every page shows the setup screen. */
@@ -12,7 +11,7 @@ export type Mode = {
   setup?: SetupMode | null;
 };
 
-/** The setup screen: every key Mandate reads, whether it is there, and the folder the files go in. */
+/** The setup screen: each key that Mandate reads, if it is present, and the folder for the files. */
 export type SetupMode = {
   keys: { file: string; name: string; does: string; what: string; optional: boolean; state: 'added' | 'missing' | 'bad' }[];
   where: string;
@@ -185,7 +184,7 @@ export type Holding = {
 export type Vault = { holdings: Holding[]; total_usd: number | null; total_fact: Fact | null; total_note: string | null; taken_at: string; slot: number; status: string; gap_limit: number };
 export type Snapshot = { id: number; at: string; status: string; total_usd: number | null; holdings: { symbol: string; stable: boolean; share: number | null; value_usd: number | null }[] };
 
-/** A fact as GET /api/t/{team}/facts/{id} returns it: where a figure comes from, with its parents. */
+/** A fact from GET /api/t/{team}/facts/{id}: the source of a figure, with its parents. */
 export type FactFull = {
   id: number;
   name: string;
@@ -207,6 +206,6 @@ export type FactFull = {
   slot: number | null;
 };
 
-/** A stored answer, exactly as it arrived (GET /api/t/{team}/responses/{hash}). */
+/** A stored answer, unchanged from its source (GET /api/t/{team}/responses/{hash}). */
 export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; body: unknown; pruned: boolean };
 export type Activity = { id: number; kind: string; ref: string; sentence: string; at: string };

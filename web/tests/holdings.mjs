@@ -1,8 +1,8 @@
-// Holdings check: a coin the wallet's answer carries is always drawn on the wallet page, whatever its state, on the
-// public page (/wallet/{address}) and on the signed-in wallet's own page (/). Run against the built app:
+// Holdings check: each coin in the wallet's answer shows on the wallet page, in every state.
+// It covers the public page (/wallet/{address}) and the signed-in wallet's own page (/). Run against the built app:
 //   node tests/holdings.mjs            (MANDATE_URL, default http://127.0.0.1:8803)
-// The wallet's answer and the session are stand-ins made here, one per state, so the check needs no wallet and
-// makes no lookup. It fails when a row is missing, when the page stops with an error, or when it scrolls sideways.
+// The wallet's answer and the session are stand-ins, one for each state. The check needs no wallet and makes no lookup.
+// It fails when a row is missing, when the page stops with an error, or when it scrolls sideways.
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url);
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ const page = (over = {}) => ({
   counts: { total: 1, researched: 1, stablecoin: 0, wrapped_sol: 0, delisted: 0, market: 0, value: 0, cap: 0 }, ...over,
 });
 
-// One case per state a row can be in. `want` is a word the row must carry beside the coin.
+// One case for each row state. `want` is a word that the row must show beside the coin.
 const CASES = [
   ['researched, no note yet (none)', page({ judged: [row({ state: 'none' })] }), 'Facts ready'],
   ['researched, note being written', page({ state: 'writing', writing: 1, judged: [row({ state: 'writing' })] }), 'Writing the note'],
@@ -58,10 +58,10 @@ for (const signedIn of [false, true]) {
       errs.length = 0;
       answer = body;
       await p.goto(base + (signedIn ? '/' : `/wallet/${WALLET}`), { waitUntil: 'networkidle' });
-      // the frame shows first; the rows are read once the page inside it has finished opening
+      // The frame shows first. Read the rows after the page inside it opens.
       await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(200);
-      // a wallet with nothing researched or shown must draw its left-out coins without a click
+      // A wallet with no researched or shown coins must show its left-out coins without a click.
       const leftOnly = !(body.judged ?? []).length && !(body.listed ?? []).length;
       const rows = leftOnly ? (body.left_out ?? []) : [...(body.judged ?? []), ...(body.listed ?? [])];
       const seen = await p.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => e.textContent ?? ''), leftOnly ? '.lorows > [role="row"]:not(.lohead)' : '.rows.hold > *');

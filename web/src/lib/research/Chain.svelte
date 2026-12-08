@@ -1,5 +1,5 @@
-<!-- On-chain, from the one research read: Mandate's checks with their limits, who holds the coin, where it trades,
-     and the coin's own account. Each set of numbers says where it was read. -->
+<!-- On-chain, from the research read: Mandate's checks with their limits, the holders, the pools and the coin's account.
+     Each set of numbers gives its source. -->
 <script lang="ts">
   import type { Onchain, Part } from './read';
   import { LEVEL, creditOf, shortAddr } from './read';
@@ -19,7 +19,6 @@
   const order = { risk: 0, look: 1, unknown: 2, ok: 3 } as Record<string, number>;
   const checks = $derived([...onchain.checks].sort((a, b) => (order[a.level] ?? 2) - (order[b.level] ?? 2)));
   const tally = $derived({ risk: checks.filter((k) => k.level === 'risk').length, look: checks.filter((k) => k.level === 'look').length, ok: checks.filter((k) => k.level === 'ok').length });
-  // the count of holders over time, as one line
   const W = 240, H = 44;
   const trend = $derived.by(() => {
     const t = onchain.holders.trend;
