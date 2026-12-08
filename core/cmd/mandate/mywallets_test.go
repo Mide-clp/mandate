@@ -134,12 +134,26 @@ func TestMyWallets(t *testing.T) {
 	if _, out := do("GET", "/api/me/wallets", "", asMe); len(out["checked"].([]any)) != 1 {
 		t.Fatalf("after forgetting: %v", out)
 	}
-	if err := srv.Forget(ctx, me); err != nil || !forgot {
-		t.Fatalf("delete my data: %v %v", err, forgot)
+	// a sale pattern each: deleting my data leaves none of mine, the other's stays
+	for _, w := range []string{me, other} {
+		if _, err := pool.Exec(ctx, `insert into mandate.wallet_pattern (wallet_hash, found_at, body) values ($1, now(), '{}')`, notes.WalletHash(w)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if code, out := do("DELETE", "/api/me", "", asMe); code != 200 || !forgot {
+		t.Fatalf("delete my data: %d %v %v", code, out, forgot)
 	}
 	var n int
 	_ = pool.QueryRow(ctx, `select count(*) from mandate.user_wallet`).Scan(&n)
 	if n != 0 {
 		t.Fatalf("%d checked wallets left after deleting my data", n)
+	}
+	_ = pool.QueryRow(ctx, `select count(*) from mandate.wallet_pattern where wallet_hash = $1`, notes.WalletHash(me)).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d sale patterns left after deleting my data", n)
+	}
+	_ = pool.QueryRow(ctx, `select count(*) from mandate.wallet_pattern where wallet_hash = $1`, notes.WalletHash(other)).Scan(&n)
+	if n != 1 {
+		t.Fatalf("another wallet's sale pattern: %d rows", n)
 	}
 }

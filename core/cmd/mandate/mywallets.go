@@ -17,6 +17,7 @@ import (
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/pattern"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/yours"
 )
@@ -202,13 +203,16 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 		})
 	})
 	// deleting your data forgets your checked wallets and names, what you
-	// did (Activity) and whose your questions were too
+	// did (Activity), whose your questions were and your sale pattern too
 	if forget := srv.Forget; forget != nil {
 		srv.Forget = func(ctx context.Context, me string) error {
 			if _, err := pool.Exec(ctx, `delete from mandate.user_wallet where owner_hash = $1`, notes.WalletHash(me)); err != nil {
 				return err
 			}
 			if err := yours.Forget(ctx, pool, me); err != nil {
+				return err
+			}
+			if err := pattern.Forget(ctx, pool, me); err != nil {
 				return err
 			}
 			return forget(ctx, me)
