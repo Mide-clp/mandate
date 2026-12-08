@@ -128,7 +128,7 @@
           {#if !diveSaid}<button class="btn go" disabled={diving || dives.left === 0} aria-busy={diving} onclick={research}>{diving ? DIVE.busy : DIVE.go}</button>{/if}
           {#if diveSaid}<span>{diveSaid}</span>{/if}{#if dives.spent && !diveSaid}<span class="faint">{DIVE.none}</span>{:else if dives.leftWords}<span class="faint">{dives.leftWords}</span>{/if}
         </p>
-        {#if !diveSaid}<p class="faint">{deep?.state !== 'ready' ? `Mandate has no research in depth on ${name(added)} yet.` : `The research in depth on ${name(added)} is old.`} It takes one of your deep dives for today.</p>{/if}
+        {#if !diveSaid}<p class="faint">{deep?.state !== 'ready' ? `Mandate has no deep dive on ${name(added)} yet.` : `The deep dive on ${name(added)} is old.`} It takes one of your deep dives for today.</p>{/if}
       {/if}
     {:else if again}
       <p class="dv"><button class="btn go" disabled>{DIVE.go}</button>{#if dives.leftWords}<span class="faint">{dives.leftWords}</span>{/if}</p>
