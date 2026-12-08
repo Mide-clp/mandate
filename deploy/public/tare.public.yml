@@ -4,7 +4,6 @@ services:
   app:
     environment:
       TARE_PUBLIC_URL: https://tare.${PUBLIC_IP:?set PUBLIC_IP}.sslip.io
-      TARE_PUBLIC_MODE: "true"
       TARE_TRUST_PROXY: "true"
       TARE_SECURE_COOKIES: "true"
 
