@@ -585,7 +585,7 @@ def checked(text: str, refs: Refs) -> tuple[str, list[str], list[str], int]:
             continue
         keep.append(words)
         cited += [r for r in own if r not in cited]
-    return " ".join(keep), cited, meta, unbacked
+    return plain_terms(" ".join(keep)), cited, meta, unbacked
 
 
 # ---- validation -------------------------------------------------------------------
@@ -704,6 +704,69 @@ def plain_source(text: str) -> str:
     return t
 
 
+# ---- trading shorthand in plain words -----------------------------------------
+# The same words core's coin page uses (coinresearch plainTerms), longer
+# phrases first; a match that starts a sentence keeps its capital.
+
+_I = re.I
+PLAIN_TERMS = [(re.compile(p, f), w) for p, w, f in [
+    (r"\b(fdv|liquidity|volume|tvl)\s*(?:/|-to-|\s+to\s+)\s*(?:market[- ]cap|mcap)\s+ratio\b", None, _I),
+    (r"\b(?:market[- ]cap|mcap)\s*(?:/|-to-|\s+to\s+)\s*(?:annuali[sz]ed\s+|annual\s+)?fees\b", "market value against a year of fees", _I),
+    (r"\b(\d+(?:\.\d+)?)x\b", r"\1 times", 0),
+    (r"\bannuali[sz]ed\s+runs?[- ]rate\s+(revenue|fees|income|earnings|volume)\b", r"yearly \1 at the recent pace", _I),
+    (r"\bruns?[- ]rate\s+(revenue|fees|income|earnings|volume)\b", r"recent \1", _I),
+    (r"\b(annuali[sz]ed\s+)?runs?[- ]rate\b", "recent pace", _I),
+    (r"\ban\s+(fdv|fully diluted valuation)\b", "a value with every coin out", _I),
+    (r"\b(fdv|fully diluted valuation|fully diluted value)\b", "value with every coin out", _I),
+    (r"\b(tvl|total value locked)\b", "deposits", _I),
+    (r"\b(market[- ]cap(itali[sz]ation)?|mcap)\b", "market value", _I),
+    (r"\ban\s+((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b", "a pile of coins still to come out", _I),
+    (r"\b((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b", "pile of coins still to come out", _I),
+    (r"\btokenomics\b", "coin supply plan", _I),
+    (r"\btoken\s+unlocks\b", "coin releases", _I),
+    (r"\bunlocks\b", "coin releases", _I),
+    (r"\bthin\s+order\s+books?\b", "few people buying and selling", _I),
+    (r"\border\s+books?\b", "buyers and sellers", _I),
+    (r"\bexecution\s+risks\b", "risks that the team falls short", _I),
+    (r"\bexecution\s+risk\b", "risk that the team falls short", _I),
+    (r"\bheadwinds\b", "pressures", _I),
+    (r"\bheadwind\b", "pressure", _I),
+    (r"\btailwinds\b", "boosts", _I),
+    (r"\bbullish\b", "hopeful", _I),
+    (r"\bbearish\b", "gloomy", _I),
+    (r"\bdex\s+aggregators?\b", "swap service", _I),
+    (r"\bDEX\b", "on-chain exchange", 0),
+    (r"\bcompetitive\s+moats?\b", "edge over rivals", _I),
+    (r"\bre-?rat(?:e|es|ed|ing)\s+(toward|towards|to)\b", r"move \1", _I),
+    (r"\blower[- ]quartile\b", "cheapest-quarter", _I),
+    (r"\b(price\s+)?slippage\b", "price moves on large trades", _I),
+    (r"\bfee\s+velocity\s+contraction\b", "slowdown in fees", _I),
+    (r"\bfee\s+velocity\b", "pace of fees", _I),
+    (r"\b(\d+)-day\s+(ema|sma|moving average)\b", r"average price over \1 days", _I),
+    (r"\b(EMA|SMA)\b", "average price", 0),
+    (r"\bSIMD-(\d+)\b", r"a Solana rule change (proposal \1)", 0),
+    (r"\btrailing\s+(\d+)[- ]day\b", r"\1-day", _I),
+]]
+_RATIO_WORDS = {"fdv": "value with every coin out", "liquidity": "money in its trading pools", "volume": "a day of trading", "tvl": "deposits"}
+_MINUS = re.compile(r"(^|[\s(:])-(\d)")
+
+
+def plain_terms(text: str) -> str:
+    """Trading shorthand in plain words: FDV, TVL, unlocks, overhang,
+    run-rate, slippage, EMA and the rest; '-55%' with a minus sign."""
+    t = str(text or "")
+    for rx, w in PLAIN_TERMS:
+        def sub(m: re.Match, w=w) -> str:
+            out = ("ratio of " + _RATIO_WORDS[m.group(1).lower()] + " to market value") if w is None else m.expand(w)
+            before = t[:m.start()].rstrip(" \"'(")
+            if out and (not before or before[-1] in ".!?"):
+                out = out[0].upper() + out[1:]
+            return out
+        t = rx.sub(sub, t)
+    t = re.sub(r"\b([Aa])n ratio of", r"\1 ratio of", t)
+    return _MINUS.sub("\\1\u2212\\2", t)
+
+
 # labels written before the plain ones (stored answers)
 _OLD_LABELS = [
     (re.compile(r"^([^\s']+) newest research report$"), "Mandate's research on \\1"),
@@ -792,7 +855,7 @@ def checked_words(text: str) -> tuple[str, list[str], list[str], int]:
             meta.append(sent)
             continue
         keep.append(_REFS.sub("", sent).strip())
-    return " ".join(keep), [], meta, 0
+    return plain_terms(" ".join(keep)), [], meta, 0
 
 
 # ---- cost ----------------------------------------------------------------------

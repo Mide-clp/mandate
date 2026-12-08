@@ -69,3 +69,14 @@ def test_old_point_refs_become_chips():
     a = asks.recheck_stored(_Conn(ans))[0]["after"]
     assert a["bear"]["points"] == ["Outflows grew.", "Fees fell."]
     assert [[c["ref"] for c in g] for g in a["bear"]["point_sources"]] == [["W6"], ["S5", "W6"]]
+
+
+def test_answer_jargon_reads_plain():
+    assert asks.plain_terms("Valuation discount with Mcap/Annualized Fees of 247.8x.") == \
+        "Valuation discount with market value against a year of fees of 247.8 times."
+    assert asks.plain_terms("Trailing 90 day price change does not fall below -55%.") == "90-day price change does not fall below \u221255%."
+    assert asks.plain_terms("A reclaim above the 50-day EMA as SIMD-0096 passes.") == \
+        "A reclaim above the average price over 50 days as a Solana rule change (proposal 0096) passes."
+    assert asks.plain_terms("Dates like 2026-12-07 and on-chain stay.") == "Dates like 2026-12-07 and on-chain stay."
+    words, *_ = asks.checked_words("FDV/market-cap ratio stays below 3.0.")
+    assert words == "Ratio of value with every coin out to market value stays below 3.0."
