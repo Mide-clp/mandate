@@ -88,6 +88,11 @@ func TestSquadsTeamPages(t *testing.T) {
 	if a1["permission_words"] != "Proposes only" {
 		t.Fatalf("bob: %v", a1)
 	}
+	// ?signed=0 (the Overview): the same members, no last-signed history
+	if code, q := get("/api/squads/" + ms.String() + "/members?signed=0"); code != http.StatusOK || q["sentence"] != m["sentence"] || q["history_words"] != "" ||
+		q["members"].([]any)[0].(map[string]any)["last_signed_words"] != nil || q["members"].([]any)[0].(map[string]any)["last_signed_at"] != nil {
+		t.Fatalf("members without history: %d %v", code, q)
+	}
 	for _, r := range rows {
 		for k := range r.(map[string]any) {
 			if strings.HasPrefix(k, "agent") {

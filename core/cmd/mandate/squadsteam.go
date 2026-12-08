@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -142,11 +143,17 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 			}
 			ms := t.Multisig
 			me := signedIn(r)
-			since := now().AddDate(0, 0, -ActivityDays)
-			hist, herr := rd.History(ctx, t.Address, since)
+			// ?signed=0: no last-signed history (90 days of transactions), for a
+			// page that shows none of it (the Overview)
+			skip := r.URL.Query().Get("signed") == "0"
+			var hist *teamread.History
+			var herr error
 			last := map[string]time.Time{}
-			if herr == nil {
-				last = hist.LastSigned()
+			if !skip {
+				hist, herr = rd.History(ctx, t.Address, now().AddDate(0, 0, -ActivityDays))
+				if herr == nil {
+					last = hist.LastSigned()
+				}
 			}
 			v0, _, _ := squads.VaultAddress(t.Address, 0)
 			members := []map[string]any{}
@@ -156,6 +163,8 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				row := map[string]any{"address": k, "permissions": squads.PermissionNames(m.Permissions),
 					"permission_words": permissionWords(m.Permissions), "last_signed_at": nil, "you": me != "" && me == k}
 				switch at, ok := last[k]; {
+				case skip:
+					// last_signed_at stays null and no words are given
 				case ok:
 					row["last_signed_at"] = at
 					row["last_signed_words"] = "Last signed " + dayWords(at)
@@ -172,7 +181,9 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				members = append(members, row)
 			}
 			histWords := fmt.Sprintf("Last signed is read from this team's transactions of the last %d days.", ActivityDays)
-			if herr != nil {
+			if skip {
+				histWords = ""
+			} else if herr != nil {
 				histWords = "Mandate could not read this team's transactions from Solana just now, so it cannot say when each member last signed."
 			} else if !hist.Complete {
 				histWords = fmt.Sprintf("Last signed is read from this team's newest %d transactions of the last %d days.", len(hist.Txs), ActivityDays)
@@ -205,74 +216,35 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				fail(w, a, err)
 				return
 			}
-			type coin struct {
-				Mint     string   `json:"mint"`
-				Symbol   string   `json:"symbol"`
-				Name     string   `json:"name"`
-				Amount   *float64 `json:"amount"`
-				ValueUSD *float64 `json:"value_usd"`
+			// each vault is read on its own, up to three at a time; the rows keep the vaults' order
+			rows := make([]vaultRow, len(idxs))
+			gate := make(chan struct{}, VaultsAtOnce)
+			var wg sync.WaitGroup
+			for k, i := range idxs {
+				wg.Add(1)
+				go func(k int, i uint8) {
+					defer wg.Done()
+					gate <- struct{}{}
+					defer func() { <-gate }()
+					rows[k] = readVaultRow(ctx, a, hold, t, i)
+				}(k, i)
 			}
-			type vaultRow struct {
-				Index    int        `json:"index"`
-				Name     string     `json:"name"`
-				Address  string     `json:"address"`
-				TotalUSD *float64   `json:"total_usd"`
-				Share    *float64   `json:"share"`
-				Coins    []coin     `json:"coins"`
-				More     int        `json:"more"`
-				State    string     `json:"state"`
-				Sentence string     `json:"sentence"`
-				ReadAt   *time.Time `json:"read_at"`
-			}
-			var rows []vaultRow
+			wg.Wait()
 			var total float64
 			priced, allRead := false, true
 			var readAt *time.Time
-			for _, i := range idxs {
-				v, _, _ := squads.VaultAddress(t.Address, i)
-				row := vaultRow{Index: int(i), Name: fmt.Sprintf("Vault %d", int(i)+1), Address: v.String(), Coins: []coin{}, State: "ok"}
-				if hold == nil {
-					row.State, row.Sentence = "unavailable", "Mandate cannot read vaults right now."
-					rows = append(rows, row)
-					allRead = false
-					continue
-				}
-				p, err := hold.Build(ctx, v.String(), false, nil)
-				switch {
-				case err != nil:
-					log.Printf("squads team %s: vault %d: %s", notes.ShortAddress(a), i, clients.RedactText(strings.ReplaceAll(err.Error(), v.String(), notes.ShortAddress(v.String()))))
-					row.State, row.Sentence = "failed", "Mandate could not read this vault just now. Try again in a minute."
-				case p.State == holdings.StateUnavailable || p.State == holdings.StateLimit:
-					row.State, row.Sentence = p.State, strings.TrimSpace(p.Sentence+" "+p.Sub)
-				}
+			for _, row := range rows {
 				if row.State != "ok" {
 					allRead = false
-					rows = append(rows, row)
 					continue
 				}
-				row.ReadAt = p.ReadAt
-				if p.ReadAt != nil && (readAt == nil || p.ReadAt.Before(*readAt)) {
-					readAt = p.ReadAt
+				if row.ReadAt != nil && (readAt == nil || row.ReadAt.Before(*readAt)) {
+					readAt = row.ReadAt
 				}
-				row.TotalUSD = p.TotalUSD
-				if p.TotalUSD != nil {
-					total += *p.TotalUSD
+				if row.TotalUSD != nil {
+					total += *row.TotalUSD
 					priced = true
 				}
-				if hold.Notes != nil {
-					if _, _, hs, more, err := hold.Notes.DB.Holdings(ctx, notes.WalletHash(v.String())); err == nil {
-						sort.SliceStable(hs, func(x, y int) bool { return val(hs[x].ValueUSD) > val(hs[y].ValueUSD) })
-						for n, h := range hs {
-							if n >= 6 {
-								row.More++
-								continue
-							}
-							row.Coins = append(row.Coins, coin{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, Amount: h.Amount, ValueUSD: h.ValueUSD})
-						}
-						row.More += more
-					}
-				}
-				rows = append(rows, row)
 			}
 			for i := range rows {
 				if rows[i].TotalUSD != nil && total > 0 {
@@ -496,6 +468,66 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				"all":         len(props), "counts": counts, "proposals": rows, "squads_url": squadsApp(t.Address.String())})
 		})
 	})
+}
+
+// VaultsAtOnce is how many vaults of one team are read at once.
+const VaultsAtOnce = 3
+
+type vaultCoin struct {
+	Mint     string   `json:"mint"`
+	Symbol   string   `json:"symbol"`
+	Name     string   `json:"name"`
+	Amount   *float64 `json:"amount"`
+	ValueUSD *float64 `json:"value_usd"`
+}
+type vaultRow struct {
+	Index    int         `json:"index"`
+	Name     string      `json:"name"`
+	Address  string      `json:"address"`
+	TotalUSD *float64    `json:"total_usd"`
+	Share    *float64    `json:"share"`
+	Coins    []vaultCoin `json:"coins"`
+	More     int         `json:"more"`
+	State    string      `json:"state"`
+	Sentence string      `json:"sentence"`
+	ReadAt   *time.Time  `json:"read_at"`
+}
+
+// readVaultRow reads one vault of a team: its value and its six largest coins.
+func readVaultRow(ctx context.Context, a string, hold *holdings.Service, t *teamread.Team, i uint8) vaultRow {
+	v, _, _ := squads.VaultAddress(t.Address, i)
+	row := vaultRow{Index: int(i), Name: fmt.Sprintf("Vault %d", int(i)+1), Address: v.String(), Coins: []vaultCoin{}, State: "ok"}
+	if hold == nil {
+		row.State, row.Sentence = "unavailable", "Mandate cannot read vaults right now."
+		return row
+	}
+	p, err := hold.Build(ctx, v.String(), false, nil)
+	switch {
+	case err != nil:
+		log.Printf("squads team %s: vault %d: %s", notes.ShortAddress(a), i, clients.RedactText(strings.ReplaceAll(err.Error(), v.String(), notes.ShortAddress(v.String()))))
+		row.State, row.Sentence = "failed", "Mandate could not read this vault just now. Try again in a minute."
+	case p.State == holdings.StateUnavailable || p.State == holdings.StateLimit:
+		row.State, row.Sentence = p.State, strings.TrimSpace(p.Sentence+" "+p.Sub)
+	}
+	if row.State != "ok" {
+		return row
+	}
+	row.ReadAt = p.ReadAt
+	row.TotalUSD = p.TotalUSD
+	if hold.Notes != nil {
+		if _, _, hs, more, err := hold.Notes.DB.Holdings(ctx, notes.WalletHash(v.String())); err == nil {
+			sort.SliceStable(hs, func(x, y int) bool { return val(hs[x].ValueUSD) > val(hs[y].ValueUSD) })
+			for n, h := range hs {
+				if n >= 6 {
+					row.More++
+					continue
+				}
+				row.Coins = append(row.Coins, vaultCoin{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, Amount: h.Amount, ValueUSD: h.ValueUSD})
+			}
+			row.More += more
+		}
+	}
+	return row
 }
 
 // vaultsOf is the team's vaults worth showing: vault 1 always, any a
