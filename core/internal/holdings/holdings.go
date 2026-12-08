@@ -142,6 +142,9 @@ type Page struct {
 	// not read again: today's allowance for reading wallets is used, or it
 	// cannot read wallets right now; "" when the read is fresh.
 	ReadNote string `json:"read_note"`
+	// ResetsAt is when Mandate reads wallets again (the next 00:00 UTC),
+	// set with a read_note about today's wallet reads being used up.
+	ResetsAt *time.Time `json:"resets_at,omitempty"`
 	// CheckedAt is the newest daily reading among the shown notes.
 	CheckedAt *time.Time `json:"checked_at"`
 	// TotalUSD is the value of every coin in the wallet with a price,
@@ -266,7 +269,7 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 		}
 	}
 	hs, at, more, held, err := s.read(ctx, address)
-	p.ReadNote = readNote(held, at)
+	p.ReadNote, p.ResetsAt = readNote(held, at), resetsAt(held, s.now())
 	switch {
 	case errors.Is(err, errNotConnected):
 		p.State = StateUnavailable
@@ -323,7 +326,7 @@ func (s *Service) BuildAll(ctx context.Context, addresses []string, since *time.
 		all = append(all, hs...)
 		more += m
 	}
-	p.ReadNote = readNote(heldAny, at)
+	p.ReadNote, p.ResetsAt = readNote(heldAny, at), resetsAt(heldAny, s.now())
 	return s.fill(ctx, p, addresses[0], MergeHoldings(all), at, more, since)
 }
 
@@ -650,6 +653,16 @@ const (
 	heldLimit   = "limit"
 	heldOffline = "offline"
 )
+
+// resetsAt is the next 00:00 UTC for an old read given because today's
+// wallet reads are used up; nil otherwise.
+func resetsAt(held string, now time.Time) *time.Time {
+	if held != heldLimit {
+		return nil
+	}
+	r := now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
+	return &r
+}
 
 // readNote is the page's line for an older read given because Mandate
 // could not read again.

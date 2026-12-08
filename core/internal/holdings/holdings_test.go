@@ -597,6 +597,9 @@ func TestOldReadSaysWhy(t *testing.T) {
 		!strings.Contains(p.ReadNote, at.Format("15:04")+" UTC. It reads them again after 00:00 UTC.") {
 		t.Fatalf("read note %q: %v", p.ReadNote, err)
 	}
+	if p.ResetsAt == nil || !p.ResetsAt.Equal(now.Truncate(24*time.Hour).Add(24*time.Hour)) {
+		t.Fatalf("resets_at %v", p.ResetsAt)
+	}
 	if readNote("", &at) != "" {
 		t.Fatal("a fresh read has a note")
 	}
