@@ -192,7 +192,7 @@ class Memo(BaseModel):
         return self
 
 
-# --- F40 Vault review -------------------------------------------------------
+# --- Vault review -------------------------------------------------------------
 
 Instruction = Literal["nothing", "watch", "look_closer", "propose", "escalate"]
 INSTRUCTIONS: tuple[str, ...] = ("nothing", "watch", "look_closer", "propose", "escalate")
@@ -225,7 +225,7 @@ class ReviewAnswer(BaseModel):
     items: list[ReviewItem] = Field(description="One item per holding in the digest")
 
 
-# --- F41 Drafted policy -----------------------------------------------------
+# --- Drafted policy -----------------------------------------------------------
 
 class LineInput(BaseModel):
     """docs/API.md LineInput. The threshold is the one number the drafter
@@ -264,7 +264,7 @@ class DraftAnswer(BaseModel):
     clauses: list[DraftClause] = Field(description="Between 3 and 10 clauses")
 
 
-# --- F42 Replayed cases -----------------------------------------------------
+# --- Replayed cases -----------------------------------------------------------
 
 class CaseReply(BaseModel):
     action: Decision

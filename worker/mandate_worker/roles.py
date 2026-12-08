@@ -131,7 +131,7 @@ class _Base:
         return reply, problems, model, cost, error
 
 
-# --- F40 ---------------------------------------------------------------------
+# --- Vault review -------------------------------------------------------------
 
 def check_review(raw: Any, mints: list[str], allowed: tuple[str, ...], known: set[int]) -> tuple[dict | None, list[str]]:
     try:
@@ -210,7 +210,7 @@ class Reviewer(_Base):
         return str(verdict.get("status") or ("failed" if "error" in body else "done"))
 
 
-# --- F41 ---------------------------------------------------------------------
+# --- Drafted policy -----------------------------------------------------------
 
 def check_draft(raw: Any, metrics: dict[str, dict[str, Any]], known: set[int]) -> tuple[dict | None, list[str]]:
     try:
@@ -279,7 +279,7 @@ class Drafter(_Base):
         return "failed" if "error" in body else ("ready" if got.get("ok", True) else "refused")
 
 
-# --- F42 ---------------------------------------------------------------------
+# --- Replayed cases -----------------------------------------------------------
 
 PLAN_FIELDS = ("id", "label", "kind", "sell_symbol", "buy_symbol", "restores_line", "within_caps", "refused_reason",
                "sentence", "fact_ids")

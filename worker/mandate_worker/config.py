@@ -69,10 +69,10 @@ class Settings:
     tool_seconds: float = field(default_factory=lambda: _float("MANDATE_TOOL_SECONDS", 60.0))
     # "notes": claim coins' notes only (the analyst service); empty: everything.
     only: str = field(default_factory=lambda: (os.environ.get("MANDATE_WORKER_ONLY") or "").strip().lower())
-    # MANDATE_THESIS: "on" writes the notes with the thesis engine (its three
-    # job kinds); "facts" takes its fact packs only, which call no AI model
-    # (CoinGecko through the core, RSS and the free sources); "off", the
-    # default, writes notes as before.
+    # MANDATE_THESIS selects how the worker writes notes.
+    # "on": the thesis engine writes them, with its three job kinds.
+    # "facts": the worker takes fact packs only and calls no AI model.
+    # "off" (default): the worker writes plain notes.
     thesis: str = field(default_factory=lambda: (os.environ.get("MANDATE_THESIS") or "off").strip().lower())
     # The worker reaches the AI provider and the core for keyed sources; the
     # fact pack also reads the free public sources (RSS, DefiLlama,
@@ -89,8 +89,8 @@ class Settings:
         /run/secrets/gemini_api_key), then MANDATE_GEMINI_API_KEY."""
         return _read_secret("MANDATE_GEMINI_API_KEY", GEMINI_KEY_FILE)
 
-    # Read by longtail_worker (host.py contract). Only Gemini is wired; a
-    # provider added to config/models.yaml later gets its key here.
+    # longtail_worker reads this (host.py contract). Only Gemini has a key here.
+    # Add the key of each other provider in config/models.yaml here.
     deepseek_api_key = None
     anthropic_api_key = None
     anthropic_workspace_id = None

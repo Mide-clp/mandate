@@ -779,11 +779,8 @@ def _clean_predicate(raw: dict, index: int, pack: dict) -> dict:
             checks = None
         if checks is not None:
             persistence["consecutive_checks"] = max(1, min(10, checks))
-        # Checks are daily now, so N consecutive checks already span N days on
-        # their own. The design doc's `consecutive_checks: 3, min_hours: 72`
-        # example is internally inconsistent for that reason, so min_hours is
-        # dropped unless the model asked for a genuinely longer window than the
-        # count already guarantees.
+        # Checks run once a day, so N consecutive checks span N days.
+        # Keep min_hours only when it asks for a longer window than the count gives.
         min_hours = _num(persistence.get("min_hours"))
         if min_hours is None or min_hours <= 24 * max(1, checks or 1):
             persistence.pop("min_hours", None)

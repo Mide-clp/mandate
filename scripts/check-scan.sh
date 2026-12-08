@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # make check's two scans over every file git would publish (tracked or not
 # ignored), outside platform/ (upstream) and binary assets.
-#   H21 secrets: no key-shaped values, and none of the values in the local
+#   Secrets: no key-shaped values, and none of the values in the local
 #       key folder (MANDATE_KEYS_DIR, default ./data/keys) appear anywhere.
-#   H22 addresses: every Solana-address-shaped string is in
+#   Addresses: every Solana-address-shaped string is in
 #       scripts/address-pins.txt.
 # Prints file names only, never a matched value.
 set -euo pipefail
@@ -21,7 +21,7 @@ list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 files > "$list"
 
-# H21: key shapes.
+# Key shapes.
 patterns=(
   'CG-[A-Za-z0-9]{20,}'                      # CoinGecko key
   'AIza[0-9A-Za-z_-]{35}'                    # Google API key
@@ -37,7 +37,7 @@ for p in "${patterns[@]}"; do
   fi
 done
 
-# H21: the operator's own key values (never printed).
+# The operator's own key values. The scan never prints them.
 keys_dir="${MANDATE_KEYS_DIR:-./data/keys}"
 if [ -d "$keys_dir" ]; then
   for k in "$keys_dir"/*; do
@@ -51,7 +51,7 @@ if [ -d "$keys_dir" ]; then
   done
 fi
 
-# H22: addresses.
+# Addresses.
 pins=$(grep -v '^#' scripts/address-pins.txt | sed '/^$/d' | sort -u)
 found=$(tr '\n' '\0' < "$list" | grep -zv -E '(package-lock\.json|requirements[^/]*\.txt|address-pins\.txt|\.lock|go\.sum)$' \
   | xargs -0 grep -ohE '[1-9A-HJ-NP-Za-km-z]{32,88}' 2>/dev/null | sort -u || true)

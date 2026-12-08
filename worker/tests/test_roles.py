@@ -55,7 +55,7 @@ def review_claim(step_: str = "normal", allowed=None) -> dict[str, Any]:
             "digest": d}
 
 
-# --- F40 Reviewer -------------------------------------------------------------
+# --- Reviewer -----------------------------------------------------------------
 
 def test_review_answer_posts_one_item_per_holding_with_its_facts(keyed):
     core, runner = FakeCore(runs=False), Script([items()])
@@ -129,7 +129,7 @@ def test_review_when_killed_or_step_off_posts_an_error_without_a_call(keyed):
     assert core.review_answers[41]["items"] == []
 
 
-# --- F41 Drafter --------------------------------------------------------------
+# --- Drafter ------------------------------------------------------------------
 
 METRICS = [{"metric": "largest_position_share", "label": "Largest position share", "unit": "fraction", "ops": ["lte", "lt"]},
            {"metric": "stable_share", "label": "Stablecoin share", "unit": "fraction", "ops": ["gte", "gt"]},
@@ -176,7 +176,7 @@ def test_draft_with_eleven_clauses_is_refused(keyed):
     assert "not 11" in core.draft_answers[61]["error"]
 
 
-# --- F42 Case replier ---------------------------------------------------------
+# --- Case replier -------------------------------------------------------------
 
 def case_claim():
     return {"team_id": TEAM, "run_id": 81,
