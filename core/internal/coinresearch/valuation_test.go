@@ -167,7 +167,7 @@ func TestClaimEndsWithSourceAndDay(t *testing.T) {
 
 // A research sentence that calls its figure current gives its day instead,
 // since the page prints a fresher reading beside it.
-func TestResearchSentencesGiveTheirDay(t *testing.T) {
+func TestResearchSentenceDays(t *testing.T) {
 	at := time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)
 	for in, want := range map[string]string{
 		"Jupiter market value currently stands at $699.03M. A drop below $450M is a 35% fall.": "Jupiter market value stands at $699.03M (7 Dec). A drop below $450M is a 35% fall.",
