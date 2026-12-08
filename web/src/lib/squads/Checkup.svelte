@@ -222,8 +222,9 @@
     if (id === 'runway') {
       const r = rep.runway;
       add('Stablecoins', fv(r.stablecoins));
-      add('Spent a month', fv(r.monthly_spend));
+      add('A typical month', fv(r.monthly_spend));
       add('Covers', fv(r.months));
+      add('If it happens again', fv(r.if_again));
     }
     if (id === 'days') for (const d of rep.market_days) add(d.date, daysByFall ? MINUS + fv(d.fall) : d.lost?.value != null && /^\$/.test(fv(d.lost)) ? MINUS + fv(d.lost) : fv(d.lost));
     return out;
@@ -372,6 +373,7 @@
           <div><h3>{p.name}</h3><span class="g">{#if p.grade === 'days'}<Mark st="holds" word="Checked" />{:else}<Mark st={gradeSt(p.grade)} word={p.grade_words} />{/if}</span></div>
           <div>
             <p class="say">{text(p)}</p>
+            {#if p.id === 'runway'}{#each rep?.runway.one_offs ?? [] as o, i (i)}<p class="oneoff">{tidy(o)}</p>{/each}{/if}
             {#if ch}<p class="fix"><b>What to change.</b> {ch}</p>{/if}
             {#if p.retry && cu?.mine}<p class="again"><button class="btn sm" disabled={!!busy} onclick={() => retry(p.id)}>Check this part again</button></p>{/if}
           </div>
@@ -453,6 +455,7 @@
   .part .g { margin-top: 8px; display: block; }
   .part .g.mk { display: flex; }
   .part .say { font: 400 17px/1.55 var(--serif); }
+  .part .oneoff { margin-top: 8px; font-size: 14.5px; color: var(--ink-2); }
   .part .fix { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
   .part .fix b { color: var(--ink); }
   .part .again { margin-top: 12px; }

@@ -75,6 +75,10 @@ export type Runway = {
   transactions_read: number;
   days: number;
   left_out: string[];
+  /** One sentence per large payment left out of monthly spending as a one-off. Empty when none. */
+  one_offs?: string[];
+  /** Months the stablecoins would cover if a payment that size happens again. Only with one-offs. */
+  if_again?: Figure | null;
   note: string;
   retry: boolean;
 };
