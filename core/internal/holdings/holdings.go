@@ -562,7 +562,7 @@ func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holdi
 		}
 		return nil, nil, 0, errNotConnected
 	}
-	if _, err := s.Notes.ReadWallet(ctx, address); err != nil {
+	if _, err := s.Notes.ReadWalletNow(ctx, address); err != nil {
 		if errors.Is(err, cg.ErrAllowanceUsed) {
 			if at != nil {
 				return hs, at, more, nil

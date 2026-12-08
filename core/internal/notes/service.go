@@ -212,6 +212,12 @@ func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, er
 	return s.readWallet(ctx, address, false)
 }
 
+// ReadWalletNow reads a wallet from Solana now, whatever the age of its
+// last read: the caller (a wallet being opened) has decided it is too old.
+func (s *Service) ReadWalletNow(ctx context.Context, address string) ([]Holding, error) {
+	return s.readWallet(ctx, address, true)
+}
+
 func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([]Holding, error) {
 	wh := WalletHash(address)
 	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor && !Outdated(hs) {
