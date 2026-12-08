@@ -171,8 +171,7 @@ def _complete_once(choice: Choice, system: str, user: str, max_tokens: int, time
     live.guard(choice.provider)
     if schema and choice.provider != "anthropic":
         # Only Anthropic enforces a schema natively; DeepSeek's json_object mode and Gemini's JSON mode do not, so
-        # without this the model guesses field names (11 Oct 2026: a final review on V4 Pro left out every
-        # scenario's assumption and the risks list twice, and the deep dive failed).
+        # without this the model guesses field names. A missing required field fails the deep dive.
         user = user + "\n\nReturn one JSON object that validates against this JSON Schema, with every required field present:\n" + \
             json.dumps(schema, separators=(",", ":"))
     if choice.provider == "anthropic":
@@ -233,7 +232,7 @@ def _openai_compat(url: str, key: str, model: str, system: str, user: str, max_t
         if thinking:
             body["max_tokens"] = max(max_tokens * 4, 24000)
     # JSON mode (DeepSeek's, and the compatible endpoints') refuses a prompt
-    # that never says "json": on 9 Oct 2026 three Synthesis calls died on it.
+    # that never says "json".
     from .loops.finalize import ensure_json_word
     ensure_json_word(body["messages"])
     r = calls.post(url, seconds=timeout, provider=provider, model=model,

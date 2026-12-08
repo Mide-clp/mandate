@@ -61,7 +61,7 @@ type Options struct {
 }
 
 // Version changes whenever a release draws the same card differently, so cached images are drawn again.
-const Version = "1"
+const Version = "2"
 
 // New checks the theme (colours parse, fonts load) and returns its renderer.
 func New(t Theme, o Options) (*Renderer, error) {
@@ -422,7 +422,7 @@ func (r *Renderer) tone(pa Part, i int) color.NRGBA {
 	return r.pal.parts[k%len(r.pal.parts)]
 }
 
-// bar is a fully rounded track split into the parts, 2 px of card between them (the prototype's gap).
+// bar is a fully rounded track split into the parts, 2 px of card between them.
 func (r *Renderer) bar(img *image.RGBA, parts []Part, total, x, y, w, h float64) {
 	clip := mask([][]pt{roundRect(x, y, w, h, h/2)}, img.Bounds(), false)
 	at := x

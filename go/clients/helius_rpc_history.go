@@ -11,9 +11,9 @@ import (
 // Free plan, which refuses transactionSubscribe, a desk follows each
 // watched curve or pool by polling getSignaturesForAddress since its cursor
 // and fetching the new successful transactions. Credits
-// (helius.dev/docs/billing/credits, 8 Nov 2026): getSignaturesForAddress 1,
+// (helius.dev/docs/billing/credits): getSignaturesForAddress 1,
 // getTransaction 1. A JSON-RPC batch of getTransaction calls was accepted
-// on the free key (8 Nov 2026); its billing is not documented, so each item
+// on the free key; its billing is not documented, so each item
 // is counted as one call (U).
 
 // SignatureInfo is one row of getSignaturesForAddress. Err is the

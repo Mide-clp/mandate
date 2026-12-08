@@ -69,12 +69,12 @@
   import Lock from '@lucide/svelte/icons/lock';
   import LockOpen from '@lucide/svelte/icons/lock-open';
   import EyeOff from '@lucide/svelte/icons/eye-off';
-  // Records (stage pages, 12 Oct 2026): the section that keeps the full lists.
+  // Records (stage pages): the section that keeps the full lists.
   import Archive from '@lucide/svelte/icons/archive';
-  // Stocks (12 Oct 2026): ticking several to research together, and a company's filings.
+  // Stocks: ticking several to research together, and a company's filings.
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import FileText from '@lucide/svelte/icons/file-text';
-  // Notifications (15 Oct 2026): the top bar's bell.
+  // Notifications: the top bar's bell.
   import Bell from '@lucide/svelte/icons/bell';
   import Scale from '@lucide/svelte/icons/scale';
   import Ruler from '@lucide/svelte/icons/ruler';

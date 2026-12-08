@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+	"unicode/utf8"
 )
 
 // The credits CoinGecko's attribution guide allows on a card (brand.coingecko.com/resources/attribution-guide).
@@ -55,7 +56,14 @@ type Card struct {
 	// AllowAddress lets a wallet address, whole or shortened, appear on the card. Off by default: a card that
 	// carries one without it is refused with ErrAddress.
 	AllowAddress bool `json:"allow_address,omitempty"`
+	// Note is the sharer's own words, not the app's: Statement draws it in quotes beside a rule, in one or two
+	// lines above the source line. At most NoteMax characters, with no address (even with AllowAddress) and no
+	// link; anything else, or a Note on another layout, is refused with ErrNote. Line breaks are drawn as spaces.
+	Note string `json:"note,omitempty"`
 }
+
+// NoteMax is the longest Note a card takes, in characters.
+const NoteMax = 120
 
 // Part is one share of the figure: a bar segment (by Weight) and a legend row.
 type Part struct {
@@ -98,7 +106,9 @@ type Finding struct {
 // at Value (hollow when Hollow), on one scale from Min to Max (both 0: fitted to the rows and zero), with a
 // dashed upright at zero labelled Zero. Kind LineChart draws Points (shares, 0 is no change) from left to right
 // after an upright labelled Start, against a dashed line at zero labelled Ref; Trend "down" draws it in the
-// figure colour.
+// figure colour. Span, when larger than len(Points)-1, is the number of steps the width stands for: the points
+// take len(Points)-1 of them from the left and the rest of the width stays empty (30 for a month of days that
+// has only 7 so far). 0 spreads the points across the whole width.
 type Chart struct {
 	Kind   ChartKind `json:"kind"`
 	Rows   []Range   `json:"rows,omitempty"`
@@ -109,6 +119,7 @@ type Chart struct {
 	Start  string    `json:"start,omitempty"`
 	Ref    string    `json:"ref,omitempty"`
 	Trend  string    `json:"trend,omitempty"`
+	Span   int       `json:"span,omitempty"`
 }
 
 // ChartKind names a Chart's drawing.
@@ -141,8 +152,41 @@ var (
 // HasAddress reports whether s looks like it holds a wallet address, whole or shortened.
 func HasAddress(s string) bool { return wholeAddr.MatchString(s) || shortAddr.MatchString(s) }
 
-// check refuses a card that shows an address it was not allowed to. The error names the slot, never the value.
+// ErrNote is returned for a Note the card does not take; the wrapped message says which rule, never the note.
+var ErrNote = errors.New("sharecard: the note can't go on the card")
+
+// A link: a scheme, "www." or a host name with a lowercase top-level part ("pump.fun", "t.me/x").
+var linkLike = regexp.MustCompile(`(?i:[a-z][a-z0-9+.-]*://|\bwww\.)|[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*\.[a-z]{2,24}\b`)
+
+// HasLink reports whether s looks like it holds a link or a web address.
+func HasLink(s string) bool { return linkLike.MatchString(s) }
+
+// CheckNote says whether a reader's note can go on a card, so an app can tell the reader before drawing. It
+// returns nil or an error wrapping ErrNote.
+func CheckNote(note string) error {
+	n := utf8.RuneCountInString(strings.TrimSpace(note))
+	switch {
+	case n > NoteMax:
+		return fmt.Errorf("%w: it is %d characters, the most is %d", ErrNote, n, NoteMax)
+	case HasAddress(note):
+		return fmt.Errorf("%w: it holds an address", ErrNote)
+	case HasLink(note):
+		return fmt.Errorf("%w: it holds a link", ErrNote)
+	}
+	return nil
+}
+
+// check refuses a card that shows an address it was not allowed to, or a note it can't take. The error names
+// the slot, never the value.
 func (c Card) check() error {
+	if c.Note != "" {
+		if c.Layout != Statement {
+			return fmt.Errorf("%w: only the statement layout draws a note", ErrNote)
+		}
+		if err := CheckNote(c.Note); err != nil {
+			return err
+		}
+	}
 	if c.AllowAddress {
 		return nil
 	}

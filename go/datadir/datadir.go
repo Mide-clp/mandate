@@ -1,9 +1,10 @@
-// Package datadir is where an app keeps everything that matters on disk:
-// one host folder, bind-mounted into the containers, so data survives
-// `docker compose down -v`, rebuilds and upgrades, and a backup is a copy of
-// one folder (plus pg_dump). DATA_DIR names it (default ./data, gitignored);
-// KEYS_DIR names the keys folder (default $DATA_DIR/keys). Nothing here
-// assumes a path outside the repo.
+// Package datadir gives the one host folder where an app keeps its data on disk.
+// The containers bind-mount this folder.
+// Thus the data stays after `docker compose down -v`, rebuilds and upgrades.
+// A backup is a copy of this folder, plus pg_dump.
+// DATA_DIR names the folder. The default is ./data, which git ignores.
+// KEYS_DIR names the keys folder. The default is $DATA_DIR/keys.
+// No path outside the repo is necessary.
 package datadir
 
 import (
@@ -18,7 +19,7 @@ import (
 	"strings"
 )
 
-// Dir is DATA_DIR, or "data" (relative to the working directory).
+// Dir returns DATA_DIR. The default is "data", relative to the working directory.
 func Dir() string {
 	if d := strings.TrimSpace(os.Getenv("DATA_DIR")); d != "" {
 		return d
@@ -26,7 +27,7 @@ func Dir() string {
 	return "data"
 }
 
-// KeysDir is KEYS_DIR, or Dir()/keys.
+// KeysDir returns KEYS_DIR. The default is Dir()/keys.
 func KeysDir() string {
 	if d := strings.TrimSpace(os.Getenv("KEYS_DIR")); d != "" {
 		return d
@@ -37,7 +38,8 @@ func KeysDir() string {
 // Path joins elem under Dir().
 func Path(elem ...string) string { return filepath.Join(append([]string{Dir()}, elem...)...) }
 
-// Ensure creates the folder elem under Dir() (owner only) and returns it.
+// Ensure makes the folder elem under Dir() and returns its path.
+// Only the owner can read the folder.
 func Ensure(elem ...string) (string, error) {
 	p := Path(elem...)
 	if err := os.MkdirAll(p, 0o700); err != nil {
@@ -46,13 +48,14 @@ func Ensure(elem ...string) (string, error) {
 	return p, nil
 }
 
-// ErrEmptyKeyFile is a key file that exists but is empty: someone is about
-// to put a value in it, so it is never overwritten. The app runs as if the
-// key were absent and reads the file again at the next use.
+// ErrEmptyKeyFile tells that a key file exists but is empty.
+// An empty file shows that a person will put a value in it, so the app never writes to it.
+// The app runs without the key and reads the file again at the next use.
 var ErrEmptyKeyFile = errors.New("key file is empty")
 
-// CreateExclusive writes b to a new file at path with mode 600, failing if
-// the file exists; the parent folder is created owner-only.
+// CreateExclusive writes b to a new file at path with mode 600.
+// It fails if the file exists.
+// It makes the parent folder with owner-only access.
 func CreateExclusive(path string, b []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
@@ -73,12 +76,13 @@ func CreateExclusive(path string, b []byte) error {
 	return f.Close()
 }
 
-// EnsureSecret returns the secret in path, creating it on first start: n
-// random bytes, written base64 on one line, mode 600. Creating it logs one
-// line naming the file, never the value. A file that exists but is empty is
-// left alone and ErrEmptyKeyFile returned. Surrounding whitespace is
-// trimmed; the value is decoded from base64 when it is valid base64 of n
-// bytes, otherwise returned as written (a value someone put there).
+// EnsureSecret returns the secret in path.
+// On first start it makes the secret: n random bytes, base64 on one line, mode 600.
+// It then logs one line with the file name. It never logs the value.
+// For an empty file, it does not change the file and returns ErrEmptyKeyFile.
+// It removes whitespace at the start and end of the value.
+// If the value is valid base64 of n bytes, it returns the decoded bytes.
+// Otherwise it returns the value as written, because a person put it there.
 func EnsureSecret(path string, n int, log *slog.Logger) ([]byte, bool, error) {
 	if log == nil {
 		log = slog.Default()

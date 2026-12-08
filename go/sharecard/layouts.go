@@ -45,7 +45,7 @@ func (r *Renderer) glyph(img *image.RGBA, shapes []Shape, x, y, s float64, c col
 	r.shapes(img, shapes, 24, x, y, s, c, 1.75)
 }
 
-// ---- Result: Tare's review card (the prototype's .sc2) -------------------------------------------------
+// ---- Result: Tare's review card -------------------------------------------------
 
 type resultGeometry struct {
 	kTop, kBottom                       float64
@@ -194,7 +194,7 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 	}
 
 	// Where it went: a title, then one row per finding, each with its trend glyph. The foot moves down to make
-	// room (as the prototype's card does) but always keeps 20 px under it; a row that would pass that is left out.
+	// room but always keeps 20 px under it; a row that would pass that is left out.
 	natural, footLine := r.footTop(g, H)
 	limit := float64(H) - 20 - footLine - 20 - 1 // the lowest the foot's rule may sit
 	if f := c.Findings; f != nil && (f.Title != "" || len(f.Items) > 0 || f.Empty != "") {
@@ -348,6 +348,20 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 		left := strings.TrimSpace(strings.Join(nonEmpty(c.Source, c.Link), " · "))
 		foot.draw(img, x0, fy+foot.baseline(), foot.fit(left, cw-rw-24))
 		fy = ry - sg.footMargin
+	}
+	// The sharer's note, above the source line: their words in quotes, in the base size but in ink, beside a
+	// rule, so it reads as a quotation and not as the app's sentence.
+	if note := strings.Join(strings.Fields(c.Note), " "); note != "" {
+		ns := r.st(r.reg, sg.basePx, p.ink)
+		ns.lineH = sg.baseLH
+		indent := math.Round(sg.basePx * 0.8)
+		lines := ns.wrap("“"+note+"”", cw-indent, 2)
+		top := fy - ns.line()*float64(len(lines))
+		fill(img, [][]pt{{{x0, top + 3}, {x0 + 3, top + 3}, {x0 + 3, fy - 3}, {x0, fy - 3}}}, p.border, false)
+		for i, l := range lines {
+			ns.draw(img, x0+indent, top+ns.line()*float64(i)+ns.baseline(), l)
+		}
+		fy = top - sg.footMargin
 	}
 	if ch := c.Chart; ch != nil {
 		vizH := sg.vizH
@@ -512,7 +526,9 @@ func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y,
 		for _, v := range ch.Points {
 			lo, hi = math.Min(lo, v), math.Max(hi, v)
 		}
-		n := math.Max(1, float64(len(ch.Points)-1))
+		// Span, when longer than the points, fixes the steps across the width: the line takes its share from
+		// the left and the rest stays empty, so a few days are not stretched across the card.
+		n := math.Max(1, math.Max(float64(len(ch.Points)-1), float64(ch.Span)))
 		px := func(i int) float64 { return x + 4 + (w-8)*float64(i)/n }
 		py := func(v float64) float64 { return y + 8 + (h-16)*(1-(v-lo)/(hi-lo)) }
 		dashed(img, x, py(0), x+w, py(0), 2, 6, 5, p.border)
@@ -529,7 +545,7 @@ func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y,
 		if ch.Start != "" {
 			st := small
 			st.colour = p.figure
-			st.draw(img, px(0)+10, y+18, ch.Start)
+			r.startLabel(img, st, ch.Start, line, px(0)+10, y, h)
 		}
 		if ch.Ref != "" {
 			small.draw(img, x+w-4-small.width(ch.Ref), py(0)-8, ch.Ref)
@@ -558,4 +574,52 @@ func dashed(img *image.RGBA, ax, ay, bx, by, w, on, off float64, col color.NRGBA
 		polys = append(polys, strokePolys(subpath{pts: []pt{a.add(u.mul(s)), a.add(u.mul(e))}}, w, CapButt, JoinMiter)...)
 	}
 	fill(img, polys, col, true)
+}
+
+// startLabel draws a line chart's Start label beside the start rule where the line is not: at the top (the
+// designer's place) unless the line passes through it there, else at the bottom; when the line crosses both,
+// at the place it crosses less, on a knock-out of the page colour so the words stay readable.
+func (r *Renderer) startLabel(img *image.RGBA, st style, text string, line []pt, x, y, h float64) {
+	asc, desc, _ := st.metrics()
+	w := st.width(text)
+	const pad = 6 // clear space kept between the label and the line, beyond the stroke's half width
+	// how far the line comes into the box (top..bottom) over the label's width; 0 when it stays clear
+	into := func(top, bottom float64) float64 {
+		worst := 0.0
+		for i := 0; i+1 < len(line); i++ {
+			a, b := line[i], line[i+1]
+			lo, hi := math.Max(a.x, x-pad), math.Min(b.x, x+w+pad)
+			if lo > hi {
+				continue
+			}
+			for _, xx := range []float64{lo, (lo + hi) / 2, hi} {
+				yy := a.y
+				if b.x != a.x {
+					yy = a.y + (b.y-a.y)*(xx-a.x)/(b.x-a.x)
+				}
+				if d := math.Min(yy-(top-pad-2), (bottom+pad+2)-yy); d > worst {
+					worst = d
+				}
+			}
+		}
+		if len(line) == 1 && line[0].x >= x-pad && line[0].x <= x+w+pad {
+			worst = math.Max(worst, math.Min(line[0].y-(top-pad-2), (bottom+pad+2)-line[0].y))
+		}
+		return worst
+	}
+	topBase, botBase := y+18, y+h-6-desc
+	topIn, botIn := into(topBase-asc, topBase+desc), into(botBase-asc, botBase+desc)
+	base := topBase
+	switch {
+	case topIn == 0:
+	case botIn == 0:
+		base = botBase
+	default:
+		if botIn < topIn {
+			base = botBase
+		}
+		box := []pt{{x - 4, base - asc - 2}, {x + w + 4, base - asc - 2}, {x + w + 4, base + desc + 2}, {x - 4, base + desc + 2}}
+		fill(img, [][]pt{box}, r.pal.page, false)
+	}
+	st.draw(img, x, base, text)
 }

@@ -168,7 +168,7 @@ var (
 	Token2022Program     = MustKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb")
 	AssociatedTokenProg  = MustKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")
 	// JupiterV6 is the aggregator program Swap v2's build and order
-	// transactions invoke (recorded from a live build on 8 Nov 2026,
+	// transactions invoke (recorded from a live build,
 	// meme/fixtures/live/jupiter_build_buy.json).
 	JupiterV6 = MustKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")
 	// WrappedSOL is the native mint.

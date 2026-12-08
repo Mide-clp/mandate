@@ -96,7 +96,7 @@ LACKS = {
 
 # Blended price weights per million tokens: uncached input, cache reads,
 # output, the mix of the last week's research turns (7.3M uncached, 32.6M
-# cached, 3.9M out on 13 Oct 2026, about 2 : 8 : 1).
+# cached, 3.9M out, about 2 : 8 : 1).
 MIX = (2.0, 8.0, 1.0)
 # The headline rate tier of each service, as the core's model_prices row
 # names it (core/internal/settings: input_per_m is this tier's).

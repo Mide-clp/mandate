@@ -27,7 +27,7 @@ func SolanaTrackerKeyFromEnv() string { return secret("SOLANATRACKER_API_KEY") }
 // stTokensMultiPerToken is what /tokens/multi is counted as. Whether the
 // vendor counts it as one request or one per token is unverified;
 // it is counted as one per token, the safe reading, until a quota read shows
-// otherwise. The desk does not use it in M2.
+// otherwise. The desk does not use it.
 const stTokensMultiPerToken = 1
 
 func (s *SolanaTracker) headers() map[string]string {

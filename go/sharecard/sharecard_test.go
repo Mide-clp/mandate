@@ -155,6 +155,45 @@ var reckonerNarrative = sharecard.Card{
 	Chip:   "Sample data",
 }
 
+// The narrative card with the longest note a reader may add.
+var reckonerNote = func() sharecard.Card {
+	c := reckonerNarrative
+	c.Note = "Named a week ago and already behind Bitcoin. I'm keeping it on my list until the warning signs say otherwise, honestly!!"
+	return c
+}()
+
+// The narrative card on a 30-day span with 8 days so far: the line takes the left 7/30 of the width.
+var reckonerSpan = func() sharecard.Card {
+	c := reckonerNarrative
+	ch := *c.Chart
+	ch.Span = 30
+	c.Chart = &ch
+	return c
+}()
+
+// A DeFi card: up 5.4% in 3 points on a 30-day span; the line rises through the top-left corner, so
+// the start label goes to the bottom.
+var reckonerRise = sharecard.Card{
+	Layout:   sharecard.Statement,
+	Promise:  "What happened next, on Solana.",
+	Kicker:   "DeFi, named on 5 December 2026",
+	Headline: "Since it was named, its coins are up 5.4% against Bitcoin.",
+	Emphasis: "up 5.4%",
+	Trend:    "up",
+	Sub:      "0 of 3 warning signs hit. Counted on the 40 coins it had that day.",
+	Chart:    &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 5 Dec", Ref: "Bitcoin", Span: 30, Points: []float64{0, 0.031, 0.054}},
+	Source:   "Price data by CoinGecko",
+	Chip:     "Sample data",
+}
+
+// A line that runs through both of the label's places: the label sits on a knock-out where it crosses less.
+var reckonerBoth = func() sharecard.Card {
+	c := reckonerRise
+	c.Chart = &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 5 Dec", Ref: "Bitcoin", Span: 30,
+		Points: []float64{0, 0.08, -0.08, 0.06, -0.02}}
+	return c
+}()
+
 func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
 	t.Helper()
 	r, err := sharecard.New(th, o)
@@ -178,6 +217,10 @@ func TestGolden(t *testing.T) {
 		{"tare-result", tare.Theme(), tareResult},
 		{"reckoner-list", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerList }},
 		{"reckoner-narrative", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNarrative }},
+		{"reckoner-note", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNote }},
+		{"reckoner-span", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerSpan }},
+		{"reckoner-rise", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerRise }},
+		{"reckoner-both", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerBoth }},
 	}
 	for _, tc := range cases {
 		r := renderer(t, tc.theme, sharecard.Options{})
@@ -502,5 +545,93 @@ func TestLayoutsGuardAndFallBack(t *testing.T) {
 	st.Headline = strings.Repeat("Since it was named, its coins are down against Bitcoin. ", 6)
 	if _, err := r.PNG(st, sharecard.Wide); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestNote(t *testing.T) {
+	r := renderer(t, reckoner.Theme(), sharecard.Options{})
+	if n := len([]rune(reckonerNote.Note)); n != sharecard.NoteMax {
+		t.Fatalf("the golden note is %d characters, want the most (%d)", n, sharecard.NoteMax)
+	}
+	for _, ok := range []string{"Down 1.0% in a week. e.g. 3.5x less than I hoped, i.e. not great.", "Mr. Jones said so.", "  two\nlines  "} {
+		c := reckonerNarrative
+		c.Note = ok
+		if _, err := r.PNG(c, sharecard.Wide); err != nil {
+			t.Errorf("%q refused: %v", ok, err)
+		}
+	}
+	allowed := reckonerNarrative
+	allowed.AllowAddress = true
+	cases := []struct {
+		name string
+		card sharecard.Card
+		note string
+	}{
+		{"too long", reckonerNarrative, strings.Repeat("a", sharecard.NoteMax+1)},
+		{"address", reckonerNarrative, "sent from " + fakeAddr},
+		{"short address", reckonerNarrative, "ask TeWa…STUV"},
+		{"address even when allowed", allowed, "sent from " + fakeAddr},
+		{"https link", reckonerNarrative, "see https://example.org/x"},
+		{"www", reckonerNarrative, "see WWW.example"},
+		{"bare host", reckonerNarrative, "buy on pump.fun now"},
+		{"path host", reckonerNarrative, "join t.me/somegroup"},
+		{"other layout", tareCard(t), "fine words"},
+	}
+	for _, tc := range cases {
+		c := tc.card
+		c.Note = tc.note
+		_, err := r.PNG(c, sharecard.Wide)
+		if !errors.Is(err, sharecard.ErrNote) {
+			t.Errorf("%s: err %v, want ErrNote", tc.name, err)
+		} else if strings.Contains(err.Error(), tc.note) {
+			t.Errorf("%s: the error repeats the note", tc.name)
+		}
+	}
+	// The app can ask first, and a note changes the card's key.
+	if sharecard.CheckNote("fine words") != nil || sharecard.CheckNote("pump.fun") == nil {
+		t.Error("CheckNote disagrees with the card")
+	}
+	if r.Key(reckonerNarrative, sharecard.Wide) == r.Key(reckonerNote, sharecard.Wide) {
+		t.Error("a note did not change the key")
+	}
+	// Served, a refused note is 422.
+	c := reckonerNarrative
+	c.Note = "pump.fun"
+	rec := httptest.NewRecorder()
+	r.Serve(rec, httptest.NewRequest("GET", "/r/x/card.png", nil), c, sharecard.Wide)
+	if rec.Code != 422 {
+		t.Errorf("status %d, want 422", rec.Code)
+	}
+}
+
+// A Span no longer than the points changes nothing, and a longer one leaves the right of the chart empty.
+func TestChartSpan(t *testing.T) {
+	r := renderer(t, reckoner.Theme(), sharecard.Options{})
+	img := func(span int) image.Image {
+		c := reckonerNarrative
+		ch := *c.Chart
+		ch.Span = span
+		c.Chart = &ch
+		m, err := r.Image(c, sharecard.Wide)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	base := img(0)
+	for _, span := range []int{-3, 1, 7} {
+		if n, _ := diff(img(span), base); n != 0 {
+			t.Errorf("span %d: %d pixels differ from no span", span, n)
+		}
+	}
+	if n, _ := diff(img(30), base); n == 0 {
+		t.Error("span 30 drew the same as no span")
+	}
+	c := reckonerNarrative
+	ch := *c.Chart
+	ch.Span = 30
+	c.Chart = &ch
+	if r.Key(c, sharecard.Wide) == r.Key(reckonerNarrative, sharecard.Wide) {
+		t.Error("a span did not change the key")
 	}
 }

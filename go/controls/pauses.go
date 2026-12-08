@@ -9,9 +9,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Scopes name what a pause stops. A user or team pauses its own scope (the
-// app checks it owns the scope); only the service operator (admin access)
-// pauses a loop for everyone or turns on the kill switch.
+// A scope names what a pause stops.
+// A user or a team pauses its own scope. The app checks that it owns the scope.
+// Only the service operator (admin access) pauses a loop for all users.
+// Only the operator turns on the kill switch.
 func UserScope(address string) string { return "user:" + address }
 func TeamScope(id string) string      { return "team:" + id }
 func LoopScope(name string) string    { return "loop:" + name }
@@ -19,7 +20,8 @@ func LoopScope(name string) string    { return "loop:" + name }
 // KillScope is the scope Stopped reports when the kill switch is on.
 const KillScope = "kill_switch"
 
-// Pause records a pause of scope (repeating it updates who and why).
+// Pause records a pause of scope.
+// A second call for the same scope updates the person and the reason.
 func Pause(ctx context.Context, e Execer, scope, by, reason string) error {
 	if strings.TrimSpace(scope) == "" || strings.TrimSpace(by) == "" {
 		return errors.New("controls: a pause needs a scope and who paused it")
@@ -29,7 +31,8 @@ func Pause(ctx context.Context, e Execer, scope, by, reason string) error {
 	return err
 }
 
-// Resume removes scope's pause; resuming what is not paused is not an error.
+// Resume removes the pause of scope.
+// It is not an error if scope has no pause.
 func Resume(ctx context.Context, e Execer, scope string) error {
 	_, err := e.Exec(ctx, `delete from pauses where scope = $1`, scope)
 	return err
@@ -41,11 +44,12 @@ type PauseInfo struct {
 	At                      time.Time
 }
 
-// Stopped reports whether work belonging to any of scopes must not run: the
-// kill switch, or a pause on one of the scopes (checked in one query). It
-// names the scope that stops it (KillScope for the kill switch). Unlike
-// Killed, a read error is returned, not read as "running": the caller
-// decides, and work a user paused should not start on a database blip.
+// Stopped reports if work in any of scopes must not run.
+// The kill switch or a pause on one of the scopes stops the work.
+// One query checks all of them.
+// It returns the scope that stops the work, or KillScope for the kill switch.
+// Unlike Killed, it returns a read error and does not count it as "running".
+// Thus the caller decides, and a short database fault does not start work that a user paused.
 func Stopped(ctx context.Context, q Querier, scopes ...string) (bool, PauseInfo, error) {
 	var info PauseInfo
 	var killed bool
@@ -63,8 +67,8 @@ func Stopped(ctx context.Context, q Querier, scopes ...string) (bool, PauseInfo,
 	return info.Scope != "", info, nil
 }
 
-// Paused lists the pauses whose scope starts with prefix ("" for all), for
-// an operator's view or a user's own list ("user:<address>").
+// Paused lists the pauses whose scope starts with prefix. Use "" for all pauses.
+// The operator view and a user's own list ("user:<address>") use it.
 func Paused(ctx context.Context, q interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, prefix string) ([]PauseInfo, error) {

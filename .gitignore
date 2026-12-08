@@ -1,5 +1,6 @@
-# Local notes; the only Markdown published is the README
+# Internal notes and tools; the only Markdown in the repo is the README
 /docs/
+/requests/
 *.md
 !/README.md
 !/LICENSE.md

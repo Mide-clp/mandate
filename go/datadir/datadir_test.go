@@ -52,7 +52,7 @@ func TestEnsureSecret(t *testing.T) {
 		t.Fatal("second start must reuse the key")
 	}
 
-	// an empty file is somebody's placeholder: never overwritten
+	// An empty file is a placeholder. The function never writes to it.
 	empty := filepath.Join(t.TempDir(), "pasting")
 	os.WriteFile(empty, []byte("\n"), 0o600)
 	if _, _, err := EnsureSecret(empty, 32, log); !errors.Is(err, ErrEmptyKeyFile) {
@@ -61,7 +61,7 @@ func TestEnsureSecret(t *testing.T) {
 	if b, _ := os.ReadFile(empty); string(b) != "\n" {
 		t.Fatal("empty file was overwritten")
 	}
-	// a value someone wrote by hand is returned trimmed
+	// A value that a person wrote is returned without surrounding whitespace.
 	own := filepath.Join(t.TempDir(), "own")
 	os.WriteFile(own, []byte("  hand-written-value \n"), 0o600)
 	if b, _, _ := EnsureSecret(own, 32, log); string(b) != "hand-written-value" {

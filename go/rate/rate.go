@@ -1,5 +1,6 @@
-// Package rate is the one rule every app uses to print a rate: k of n with its 90% range, or no figure at all
-// while the sample is too small.
+// Package rate holds the rule that every app uses to print a rate.
+// A rate is k of n with its 90% range.
+// A sample that is too small gets no figure.
 //
 // Half-Life's lifetable.Share has the same JSON shape.
 package rate
@@ -13,16 +14,17 @@ import (
 // Z90 is the normal quantile of a two-sided 90% interval.
 const Z90 = 1.6449
 
-// MinSample is the default fewest cases a rate is printed from.
+// MinSample is the default minimum number of cases for a printed rate.
 const MinSample = 30
 
-// TooFew is the Reason when there are cases, but fewer than the minimum.
+// TooFew is the Reason when the number of cases is less than the minimum.
 const TooFew = "too few"
 
 // NoneYet is the Reason when there is nothing to count yet.
 const NoneYet = "none yet"
 
-// Wilson is the Wilson score interval of k successes in n trials at z. With n = 0 it is the whole range.
+// Wilson is the Wilson score interval of k successes in n trials at z.
+// When n is 0, the interval is the full range.
 func Wilson(k, n int, z float64) (lo, hi float64) {
 	if n <= 0 {
 		return 0, 1
@@ -41,8 +43,10 @@ func Wilson(k, n int, z float64) (lo, hi float64) {
 	return math.Max(0, (mid-half)/den), math.Min(1, (mid+half)/den)
 }
 
-// Share is one rate: K of N, with Value, Lo and Hi (0 to 1) only from Min cases up. Under Min they are nil and
-// Reason says why ("none yet" or "too few"); K and N are always there, so a page can still print the count.
+// Share is one rate: K of N.
+// Value, Lo and Hi (0 to 1) are set only when N is Min or more.
+// Below Min they are nil, and Reason gives the cause ("none yet" or "too few").
+// K and N are always set, so a page can always print the count.
 type Share struct {
 	K      int      `json:"k"`
 	N      int      `json:"n"`
@@ -56,7 +60,7 @@ type Share struct {
 // New is NewAt with MinSample.
 func New(k, n int) Share { return NewAt(k, n, MinSample) }
 
-// NewAt applies the rule with its own minimum (at least 1).
+// NewAt applies the rule with a given minimum. The minimum is at least 1.
 func NewAt(k, n, min int) Share {
 	if min < 1 {
 		min = 1
@@ -75,8 +79,10 @@ func NewAt(k, n, min int) Share {
 	return s
 }
 
-// State is the stage a rate is in, for the three forms of a line such as Mandate's grades: "none" (nothing
-// counted yet), "counts" (counts only, under the minimum) or "rate" (the rate with its range).
+// State gives the form of a rate line, for example Mandate's grades.
+// "none": no cases yet.
+// "counts": counts only, because N is below the minimum.
+// "rate": the rate with its range.
 func (s Share) State() string {
 	switch {
 	case s.N <= 0:
@@ -87,8 +93,10 @@ func (s Share) State() string {
 	return "rate"
 }
 
-// Pct prints a share of 1 as a percent the way the apps do: one decimal under 10% ("2.3%", "9.6%"), whole from
-// 10% ("48%"); "0%" and "100%" exactly; never "0.0%" or "100%" for a value that is not.
+// Pct prints a share of 1 as a percent.
+// Below 10%, it prints one decimal ("2.3%"). From 10%, it prints a whole number ("48%").
+// It prints "0%" and "100%" only for exact values.
+// Values near the limits print as "under 0.1%" and "over 99%".
 func Pct(v float64) string {
 	switch {
 	case v <= 0:
@@ -113,7 +121,8 @@ func Pct(v float64) string {
 	return strconv.FormatFloat(r, 'f', 0, 64) + "%"
 }
 
-// Range prints the 90% range, "18% to 55%", or "" under the minimum.
+// Range prints the 90% range, for example "18% to 55%".
+// Below the minimum, it returns "".
 func (s Share) Range() string {
 	if s.Lo == nil || s.Hi == nil {
 		return ""
@@ -121,14 +130,15 @@ func (s Share) Range() string {
 	return Pct(*s.Lo) + " to " + Pct(*s.Hi)
 }
 
-// Since is the date a record started, for the "recording since 4 Dec 2026" line every record page prints.
-// Day is UTC midnight of the first day; Days counts it as day 1.
+// Since is the start date of a record, for the "recording since" line on each record page.
+// Day is the first day in UTC. Days counts that day as day 1.
 type Since struct {
-	Day  string `json:"day"` // 2026-12-04
+	Day  string `json:"day"` // YYYY-MM-DD
 	Days int    `json:"days"`
 }
 
-// SinceOf is the record's start from its first timestamp, as seen at now. A zero first is no record yet.
+// SinceOf gives the start of a record from its first timestamp, at time now.
+// A zero first means that there is no record yet.
 func SinceOf(first, now time.Time) *Since {
 	if first.IsZero() {
 		return nil
@@ -142,7 +152,7 @@ func SinceOf(first, now time.Time) *Since {
 	return &Since{Day: d0.Format("2006-01-02"), Days: days}
 }
 
-// Words is "4 Dec 2026", the date as the line prints it.
+// Words gives the date as the line prints it, for example "4 Dec 2026".
 func (s Since) Words() string {
 	t, err := time.Parse("2006-01-02", s.Day)
 	if err != nil {

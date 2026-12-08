@@ -9,7 +9,7 @@ import (
 
 // The shared Jupiter budget. Jupiter counts its
 // limit per organisation over a 60 second sliding window
-// (developers.jup.ag/docs/portal/rate-limit, 8 Nov 2026), and the apps
+// (developers.jup.ag/docs/portal/rate-limit), and the apps
 // on one key share one organisation. A desk keeps to its share
 // through NewVendors; NewJupiter, the default constructor, gives each
 // client its own 1 a second limiter. With
