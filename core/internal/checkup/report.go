@@ -345,15 +345,6 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-var numberWords = []string{"No", "One", "Two", "Three", "Four"}
-
-func countWord(n int) string {
-	if n >= 0 && n < len(numberWords) {
-		return numberWords[n]
-	}
-	return fmt.Sprint(n)
-}
-
 // verdict builds the opening: "2 of 4 parts
 // of this Squads need work." and the line under it, which names the
 // problems and says the fix is for the money: "Too few signers must

@@ -20,7 +20,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 	"sync"
 	"time"
 
@@ -160,9 +159,4 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 		}
 	}
 	return a, nil
-}
-
-// TrimHost strips the host from a stored URL for display.
-func TrimHost(u string) string {
-	return strings.TrimPrefix(u, clients.CoinGeckoProRoot)
 }

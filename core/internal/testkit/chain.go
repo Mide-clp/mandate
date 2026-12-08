@@ -83,36 +83,6 @@ func (r *Chain) Treasury(_ context.Context, multisig string, vaultIndex uint8) (
 	return t, nil
 }
 
-func contains(xs []string, x string) bool {
-	for _, v := range xs {
-		if v == x {
-			return true
-		}
-	}
-	return false
-}
-
-func joinAnd(xs []string) string {
-	switch len(xs) {
-	case 0:
-		return ""
-	case 1:
-		return xs[0]
-	}
-	out := ""
-	for i, x := range xs {
-		switch {
-		case i == 0:
-			out = x
-		case i == len(xs)-1:
-			out += " and " + x
-		default:
-			out += ", " + x
-		}
-	}
-	return out
-}
-
 // Balances returns the recorded balances.
 func (r *Chain) Balances(_ context.Context, owner string) (*chainread.Balances, error) {
 	c, body, err := r.load()

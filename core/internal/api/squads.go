@@ -49,13 +49,6 @@ func (s *Server) squadsTeam(r *http.Request, address string) (team store.Team, k
 	return t, true, false, true
 }
 
-func lowerFirstWord(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToLower(s[:1]) + s[1:]
-}
-
 func (s *Server) getSquadsSuggestions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	address := strings.TrimSpace(r.PathValue("address"))

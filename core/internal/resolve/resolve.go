@@ -295,11 +295,6 @@ const (
 	accountTypeMnt = 1
 )
 
-func readIsMint(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, error) {
-	is, _, err := readAccount(ctx, c, a)
-	return is, err
-}
-
 // readAccount says whether a is a coin's address, and which program owns
 // the account ("" when there is no account).
 func readAccount(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, string, error) {

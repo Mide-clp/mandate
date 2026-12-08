@@ -405,10 +405,3 @@ func afterWords(in Input, p Plan, v float64) string {
 	}
 	return fmt.Sprintf("it would read %s", reading.Display(v, unit))
 }
-
-func lower(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToLower(s[:1]) + s[1:]
-}

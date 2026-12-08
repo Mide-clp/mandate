@@ -248,11 +248,6 @@ func CheckNumbers(paras []Paragraph, facts map[int64]Fact, known []Known) Check 
 	return res
 }
 
-func sourced(n number, cited map[int64]bool, facts map[int64]Fact, known []Known) bool {
-	_, ok := sourcedBy(n, cited, facts, known)
-	return ok
-}
-
 // sourcedBy is the cited fact a number matches (the lowest id when several
 // do, so the result is the same every run), or 0 and true for a known value.
 func sourcedBy(n number, cited map[int64]bool, facts map[int64]Fact, known []Known) (int64, bool) {

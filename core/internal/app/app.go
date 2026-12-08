@@ -9,9 +9,6 @@ const (
 	// Slug is the lower-case identifier used in the User-Agent, the
 	// database schema prefix in logs and file names.
 	Slug = "mandate"
-	// Version is the build version reported by /healthz and the User-Agent.
+	// Version is the build version the service logs at start.
 	Version = "0.1.0"
 )
-
-// UserAgent is sent to every outside service.
-func UserAgent() string { return Slug + "/" + Version }

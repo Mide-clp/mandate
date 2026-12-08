@@ -96,11 +96,6 @@ func (s *Server) checkupHandler() http.Handler {
 	})
 }
 
-// isCheckupPath reports whether p is one of the public check-up routes.
-func isCheckupPath(p string) bool {
-	return p == "/api/checkups" || strings.HasPrefix(p, "/api/checkups/") || strings.HasPrefix(p, "/api/shares/")
-}
-
 var (
 	saltOnce sync.Once
 	salt     []byte

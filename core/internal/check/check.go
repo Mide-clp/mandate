@@ -263,15 +263,6 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	return out, nil
 }
 
-// lineRef names a clause for messages: its stable line id, so a new policy
-// version does not make a lasting breach send again.
-func lineRef(l store.Line) string {
-	if l.LineID != "" {
-		return "line:" + l.LineID
-	}
-	return fmt.Sprintf("line:%d", l.ID)
-}
-
 func metricLabel(k string) string {
 	if m, ok := measures.Find(k); ok {
 		return m.Label

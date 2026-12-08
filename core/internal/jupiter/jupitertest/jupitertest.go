@@ -121,17 +121,6 @@ func Tables(s *jupiter.Swap) ([]wallet.LookupTable, map[wallet.PublicKey][]walle
 	return list, m
 }
 
-// TableAccount is a lookup table account's data holding addrs (the 56 byte
-// header with type 1, then the addresses).
-func TableAccount(addrs []wallet.PublicKey) []byte {
-	b := make([]byte, 56, 56+32*len(addrs))
-	b[0] = 1
-	for _, a := range addrs {
-		b = append(b, a[:]...)
-	}
-	return b
-}
-
 // Server answers /quote and /swap-instructions from the recordings. Route
 // maps a rung ("40", "30", "direct") to a stem; NoRoute or a missing rung
 // answers Jupiter's no-route error.

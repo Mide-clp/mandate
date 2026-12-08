@@ -12,7 +12,6 @@ package record
 import (
 	"errors"
 	"fmt"
-	"sort"
 	"time"
 
 	"github.com/mide-clp/mandate/internal/reading"
@@ -55,16 +54,6 @@ func (s Series) At(day time.Time, tolerance int) (float64, bool) {
 		}
 	}
 	return 0, false
-}
-
-// Days lists the series' days, oldest first.
-func (s Series) Days() []time.Time {
-	out := make([]time.Time, 0, len(s))
-	for d := range s {
-		out = append(out, d)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Before(out[j]) })
-	return out
 }
 
 // Memo is the part of a memo the grade reads.
