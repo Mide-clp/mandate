@@ -120,6 +120,9 @@ for (const v of VISITORS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     let stops = 0;
+    // signed out at the desk: the Members page first hears that last signed is still being read
+    const pendingOnce = v.me === null && w === 1440;
+    let pendingSent = false;
     let dismissed = false;
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
@@ -148,6 +151,8 @@ for (const v of VISITORS) {
         // only the Members page waits for when each member last signed
         const quick = u.searchParams.get('signed') === '0';
         if (quick === (p.url().endsWith('/members'))) say(v.who, 0, new URL(p.url()).pathname, quick ? 'the Members page did not ask when each member last signed' : 'a page asked when each member last signed, which only Members needs');
+        // the first slow read, once per visitor at the desk width: last signed is still being read
+        if (!quick && pendingOnce && !pendingSent) return ((pendingSent = true), json({ ...members(v.me), signed_pending: true, history_words: 'Mandate is reading from Solana when each member last signed. It shows here in a minute.', members: members(v.me).members.map((x) => ({ ...x, last_signed_at: null, last_signed_words: '' })) }));
         return json(members(v.me));
       }
       if (q === `/api/squads/${A}/vaults`) return json(vaults);
@@ -224,6 +229,12 @@ for (const v of VISITORS) {
         await p.waitForTimeout(300);
         if (!(await p.getByText(/Dismissed by/).first().isVisible()) || (await p.getByRole('button', { name: 'Dismiss this suggestion' }).count())) say(v.who, w, '/suggestions/1', 'dismissing does not end the suggestion');
         dismissed = false;
+      }
+      if (suffix === '/members' && pendingOnce) {
+        if (!/Mandate is reading from Solana when each member last signed/.test(main)) say(v.who, w, suffix, 'a pending read does not say it is reading');
+        await p.waitForTimeout(4_000);
+        const later = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+        if (!/Last signed 2 Dec/.test(later)) say(v.who, w, suffix, 'last signed does not arrive after the pending read');
       }
       if (suffix === '/checkup' && v.me === YOU) {
         // The maker's sharing: not opened yet. Stop sharing waits 10 seconds with Undo, then ends the link.

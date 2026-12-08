@@ -20,6 +20,17 @@
     err = '';
     getMembers(a, app.wallet ?? '', true).then((x) => a === address && (m = x), (e) => a === address && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not read the members from Solana just now.'));
   });
+  // When each member last signed can still be read in the background. Ask again every 3 seconds, for up to a minute.
+  $effect(() => {
+    if (!m?.signed_pending) return;
+    const a = address;
+    let n = 0;
+    const id = setInterval(() => {
+      if (++n > 20) return clearInterval(id);
+      getMembers(a, app.wallet ?? '', true, true).then((x) => a === address && !x.signed_pending && ((m = x), clearInterval(id)), () => {});
+    }, 3_000);
+    return () => clearInterval(id);
+  });
   let copied = $state('');
   async function copy(k: string) {
     await navigator.clipboard?.writeText(k).catch(() => {});

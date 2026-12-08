@@ -30,6 +30,8 @@ export type Members = {
   read_at: string;
   read_words: string;
   history_words: string;
+  /** when each member last signed is still being read; it comes with a later read */
+  signed_pending?: boolean;
 };
 export type VaultCoin = { mint: string; symbol: string; name: string; amount: number | null; value_usd: number | null };
 export type Vault = {
@@ -106,10 +108,10 @@ const kept = new Map<string, { at: number; p: Promise<Members> }>();
 /** The members of a Squads. The read repeats after 30 seconds, or when the signed-in wallet (`who`) changes.
  *  Only the Members page asks when each member last signed (`signed`). That reads the team's transactions, which is
  *  slow the first time. */
-export function getMembers(address: string, who = '', signed = false): Promise<Members> {
+export function getMembers(address: string, who = '', signed = false, fresh = false): Promise<Members> {
   const k = `${address}:${who}:${signed}`;
   const x = kept.get(k);
-  if (x && Date.now() - x.at < 30_000) return x.p;
+  if (x && !fresh && Date.now() - x.at < 30_000) return x.p;
   const p = api<Members>(`/api/squads/${enc(address)}/members${signed ? '' : '?signed=0'}`);
   kept.set(k, { at: Date.now(), p });
   p.catch(() => kept.delete(k));
