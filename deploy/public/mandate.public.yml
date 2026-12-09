@@ -30,3 +30,23 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     restart: unless-stopped
+
+  # The same nightly dump for the research engine's database (profile research only).
+  # It reads MANDATE_RESEARCH_DATABASE_URL when that is set, else the research database on the db service.
+  # The dumps are research-<time>.dump in the same DATA_DIR/backups, the newest 7 kept.
+  backup-research:
+    profiles: [research]
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      BACKUP_DATABASE_URL: ${MANDATE_RESEARCH_DATABASE_URL:-postgres://research:${MANDATE_RESEARCH_PG_PASSWORD:-${MANDATE_PG_PASSWORD}}@db:5432/research?sslmode=disable}
+      BACKUP_NAME: research
+      BACKUP_AT: ${BACKUP_AT:-03:15}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_NOW: ${BACKUP_NOW:-}
+    volumes:
+      - ${DATA_DIR:-./data}/backups:/backups
+      - ./platform/deploy/public/backup.sh:/backup.sh:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped

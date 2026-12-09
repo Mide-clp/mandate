@@ -64,6 +64,8 @@ Back up
   default 03:15) into DATA_DIR/backups and keeps the newest BACKUP_KEEP (7). It reads the same database as the
   app, bundled or external. Check it once: BACKUP_NOW=1 with the up command of step 3, then
   docker compose logs backup (one "backup: wrote" line) and ls DATA_DIR/backups.
+  Mandate with its research engine (--profile research) also runs backup-research: the same dump of the
+  research database, as research-<time>.dump in the same folder (docker compose logs backup-research).
   Copy off the server every day, pulling from a computer you own (no credentials on the server):
      rsync -a server:/path/to/tare/data/backups/ ~/longtail-backups/tare/      (and reckoner, mandate)
   The keys folders are not in the dumps: copy each KEYS_DIR once (and again when a key changes) to somewhere
