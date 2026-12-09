@@ -2,6 +2,7 @@
 /docs/
 *.md
 !/README.md
+!/screenshots/README.md
 !/LICENSE.md
 
 # Secrets and keys

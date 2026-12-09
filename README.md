@@ -63,55 +63,60 @@ Put it in `.env` as `MANDATE_RESEARCH_TOKEN`. Set `MANDATE_RESEARCH_URL=http://r
 
 Mandate holds no Solana key. It never signs, sends or proposes anything on Solana.
 
-## Screens
+## What it looks like
 
-Taken from the running app on 8 December 2026 with live data. Wallet, Squads and coin addresses are blurred.
+The live app on 9 December 2026, signed out.
 
-![A coin page: Jupiter (JUP)](screenshots/coin.png)
+![A coin page: Jupiter (JUP), with its call, what would prove it wrong, price, fair value, evidence and key risks](screenshots/coin.png)
 
-A coin's page: the call for the next 7 days, what would prove it wrong, the price, the longer view, fair value, the evidence and the key risks. The research is the same for everyone who opens the coin.
+![What would prove the call wrong: each condition with its limit, today's reading and when it was checked](screenshots/coin-conditions.png)
 
-![The conditions on JUP](screenshots/coin-conditions.png)
+![Fair value against the price, worked from JUP's peers, with the chance of each case](screenshots/coin-valuation.png)
 
-What would prove the call wrong, each condition with its limit, today's reading and when it was checked.
+![A Squads check-up: Orca's treasury, who must sign, the money and the runway](screenshots/checkup.png)
 
-![The evidence on JUP](screenshots/coin-evidence.png)
+More screens, signed in (Your coins, the Record, Activity, Squads and the phone layout), are in [screenshots](screenshots/README.md).
 
-Every claim, whether it counts for or against the coin, and its source. A claim counts only when Mandate opened its source.
+## How CoinGecko API is used
 
-![JUP's valuation](screenshots/coin-valuation.png)
+Every price and market number comes from the CoinGecko Pro API (`pro-api.coingecko.com/api/v3`), including its on-chain GeckoTerminal endpoints. Each number keeps the answer it came from, and code checks every number in a note against that answer.
 
-Fair value against the price, worked from JUP's peers, with the chance of each case.
+| Endpoint | What Mandate uses it for |
+| --- | --- |
+| `/onchain/simple/networks/solana/token_price/{tokens}` | A coin's price from its own trading pools. |
+| `/simple/token_price/solana` | A coin's listed price by its Solana address, to compare with the pool price. |
+| `/simple/price` | Prices of SOL and other listed coins by name. |
+| `/onchain/networks/solana/tokens/multi/{tokens}` | Price, volume and top pools for many coins in a wallet or treasury at once. |
+| `/onchain/networks/solana/tokens/{token}/info` | A coin's name, links and safety facts. |
+| `/onchain/networks/solana/tokens/{token}/pools` | Where a coin trades and how much money sits in its pools. |
+| `/onchain/networks/solana/pools/{pool}/trades` | Recent trades in a coin's main pool. |
+| `/onchain/networks/solana/tokens/{token}/top_holders` | The largest wallets and how much they hold. |
+| `/onchain/networks/solana/tokens/{token}/holders_chart` | How the number of holders changed over 30 days. |
+| `/onchain/networks/solana/tokens/{token}/ohlcv/{timeframe}` | Daily and hourly price history, and grading each 7-day call. |
+| `/coins/{id}` and `/coins/{id}/contract/{address}` | A listed coin's description, market cap, supply and highest price, found from its Solana address. |
+| `/coins/{id}/market_chart` and `/market_chart/range` | Price history of the coin, SOL and BTC for the "against SOL" figures, and prices on past days such as a treasury's worst market days. |
+| `/coins/markets` | The list of US dollar stablecoins, to work out a treasury's runway. |
+| `/coins/categories` | A coin's peers, used for its fair value. |
+| `/coins/top_gainers_losers` | The day's biggest movers, as market context. |
+| `/search` | Turning a coin name like "JUP" into the right coin. |
 
-![Yours on SOL](screenshots/coin-yours.png)
+Under on-chain numbers (pools, trades, holders, token details) the page says "On-chain data provided by GeckoTerminal". Under prices it says "Price data by CoinGecko", and under market numbers "Data provided by CoinGecko". The line at the foot of the pages says "Powered by CoinGecko API". Each is linked.
 
-Yours: the one part of a coin's page that only you see. What your wallet and your team's treasury hold of the coin, a deep dive when the research is old, and your own questions with their sources.
+## How Solana is used
 
-![Research for a wallet](screenshots/research.png)
+- Sign in with your Solana wallet (Phantom, Solflare or Backpack). You sign a message, not a transaction.
+- Mandate reads the coins in any wallet from Solana (`getTokenAccountsByOwner`, `getBalance`, `getAccountInfo`).
+- It reads Squads multisigs straight from Solana: members, who can approve, the threshold, the time lock, spending limits and each vault. It reads the team's own proposals and who signed them (`getProgramAccounts`, `getSignaturesForAddress`, `getTransaction`).
+- It checks each coin's safety on Solana: whether more can be made, and whether it can be frozen.
+- A prepared sale is built from Jupiter's Swap API (`lite-api.jup.ag`, no key) as a transaction for you to sign in your own wallet.
+- For a Squads, Mandate suggests a change, with the values and the steps, and links to the team in the Squads app (`app.squads.so`). A member proposes and approves it there. Mandate marks the suggestion done when its next check reads the change on Solana.
+- Mandate holds no Solana key. It never signs, sends or proposes anything.
 
-Research for your wallet: the coins Mandate researches for you and why, what changed since your last visit, and your questions.
+## Other sources
 
-![Home, signed out](screenshots/home-signed-out.png)
-
-Home: two ways in. Bring a wallet or a coin for research, or bring a Squads address for a check-up of its treasury.
-
-![Your coins](screenshots/your-coins.png)
-
-Your coins, signed in: what Mandate researches in your wallet, what it leaves out and why, Your list for coins you do not hold, and your trading pattern.
-
-![The Record](screenshots/record.png)
-
-The Record: every note on your coins, its call for the next 7 days and its conditions. Each call is checked 7 days after it was written, right or wrong.
-
-![Activity](screenshots/activity.png)
-
-Activity: what Mandate did on your coins, one sentence each, newest first.
-
-![Your Squads](screenshots/squads.png)
-
-Squads: the teams you sign for, what is broken and the change Mandate suggests. A member proposes and approves it in Squads.
-
-<img src="screenshots/coin-phone.png" alt="JUP's page on a phone" width="300"> <img src="screenshots/home-signed-out-phone.png" alt="Home on a phone" width="300">
+- **Gemini.** Google's Gemini writes the notes, looks into broken rules and answers questions. Code checks every number it writes.
+- **Telegram and Discord.** Once a day from 18:00 UTC Mandate reads the public member counts and recent posts of each coin's Telegram channel and Discord server, found from CoinGecko's coin links.
+- **News.** With `MANDATE_THESIS=on`, the notes also read Google News, crypto news feeds, DefiLlama, GitHub and the fear and greed index.
 
 ## What you need
 
@@ -248,16 +253,6 @@ curl -X POST -H "Authorization: Bearer $T" -d '{"wallet":"<address>"}' http://lo
 - Daily limits reset at 00:00 UTC.
 
 The numbers above are the defaults. Settings lists the variables that change them.
-
-## Data sources
-
-- **CoinGecko and GeckoTerminal.** Every price and market number comes from CoinGecko's Pro API: prices, price history, pools, trades, holders and the largest holders. Each number keeps the answer it came from. Under on-chain numbers (pools, trades, holders, token details) the page says "On-chain data provided by GeckoTerminal", linked to GeckoTerminal. Under prices it says "Price data by CoinGecko", and under market numbers "Data provided by CoinGecko". The line at the foot of the pages says "Powered by CoinGecko API".
-- **Solana.** Mandate reads wallets' balances, and each Squads' members, threshold, time lock and vault from a Solana mainnet RPC. Signing in is a signed message in your wallet, never a transaction.
-- **Jupiter.** A prepared sale is built from Jupiter's Swap API (`lite-api.jup.ag`, no key). The sale is a transaction for you to sign in your own wallet. Mandate never signs or sends it.
-- **Squads.** Mandate is not a member of your Squads and builds nothing for it. It suggests a change, with the values and the steps, and links to the team in the Squads app (`app.squads.so`). A member proposes and approves it there. Mandate marks the suggestion done when its next check reads the change on Solana.
-- **Gemini.** Google's Gemini writes the notes, looks into broken rules and answers questions. Code checks every number it writes.
-- **Telegram and Discord.** Once a day from 18:00 UTC Mandate reads the public member counts and recent posts of each coin's Telegram channel and Discord server, found from CoinGecko's coin links.
-- **News.** With `MANDATE_THESIS=on`, the notes also read Google News, crypto news feeds, DefiLlama, GitHub and the fear and greed index.
 
 ## Development
 
