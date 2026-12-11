@@ -5,6 +5,7 @@
      With no note, the states writing, limit, thin, none and stopped show only the facts.
      stopped: the last try ended with no note. The states dead, not_found and not_solana say why. -->
 <script lang="ts">
+  import { looksLikeAddress } from '$lib/checkup';
   import { tick } from 'svelte';
   import { page } from '$app/state';
   import { ApiError, api, send, dayUsed } from '$lib/api';
@@ -164,7 +165,9 @@
     );
   });
 
-  const sym = $derived(d?.symbol || read?.coin?.symbol || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
+  // an address is shortened, a ticker is capitalised, anything else (a name such as jupiter-exchange-solana) prints whole as typed
+  const sym = $derived(d?.symbol || read?.coin?.symbol ||
+    (d?.mint ? short(d.mint) : looksLikeAddress(q) ? short(q) : /^\$?[A-Za-z0-9]{1,10}$/.test(q) ? q.toUpperCase().replace(/^\$/, '') : q));
   const note = $derived(d?.note ?? null);
   const call = $derived(note?.call ?? null);
   const bench = $derived(call?.benchmark === 'BTC' ? 'Bitcoin' : call?.benchmark || 'SOL');
