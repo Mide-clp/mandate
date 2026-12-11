@@ -4,11 +4,11 @@ import type { Attack, Dive, DiveRow, DiveRun, Evidence, Predicate, ReportAnswer,
 import type { St } from '$lib/kit/icons';
 import { dd } from '$lib/desk';
 
-/** A time in the header's words: today, the hour in local time; else the day. */
+/** A time in the header's words: today, the hour in UTC (the footer says times are UTC); else the day. */
 const whenWords = (iso: string) => {
   const t = new Date(iso), now = new Date();
-  return t.toDateString() === now.toDateString()
-    ? t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  return t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)
+    ? t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })
     : dd(iso).replace(' ', '\u00a0');
 };
 
