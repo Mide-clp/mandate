@@ -97,8 +97,8 @@ var Registry = []Measure{
 		How: "As over 7 days, across 30."},
 	{ID: FDVToMarketCap, Label: "fully diluted value against market value", Unit: UnitRatio, Endpoints: []string{EPToken, EPCoin}, Calls: 1,
 		How: "Fully diluted value over market value: above 1 means tokens still to come. From the pools' numbers, else CoinGecko's coin page."},
-	{ID: ChangeVsBTC30, Label: "change against BTC over 30 days", Unit: UnitPercent, Endpoints: []string{EPMarketChart}, History: true, ListedOnly: true, Calls: 2,
-		How: "For tokens CoinGecko lists as coins: (price now / 30 days ago) / (BTC now / 30 days ago) - 1, in percent."},
+	{ID: ChangeVsBTC30, Label: "change against Bitcoin over 30 days", Unit: UnitPercent, Endpoints: []string{EPMarketChart}, History: true, ListedOnly: true, Calls: 2,
+		How: "For tokens CoinGecko lists as coins: (price now / 30 days ago) / (Bitcoin now / 30 days ago) - 1, in percent."},
 }
 
 // Find returns the measure with this id.

@@ -94,7 +94,7 @@
     "sd": 4,
     "n": 90
    },
-   "want": "Its floor of -15% sits 3.8 standard deviations below the last 90 days of the basket's return against BTC over 30 days (mean 0%), so it can hardly fail"
+   "want": "Its floor of -15% sits 3.8 standard deviations below the last 90 days of the basket's return against Bitcoin over 30 days (mean 0%), so it can hardly fail"
   },
   {
    "name": "a basket floor within reach of a volatile history",

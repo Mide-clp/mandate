@@ -106,7 +106,7 @@ func ReasonFor(feed string, signals map[string]float64, firstSeen time.Time) str
 		return "Price outside its fair value range"
 	case "theme":
 		if r, ok := signals["theme_rel_btc_30d"]; ok {
-			return fmt.Sprintf("Part of a theme, %+.0f%% against BTC in 30 days", r)
+			return fmt.Sprintf("Part of a theme, %+.0f%% against Bitcoin in 30 days", r)
 		}
 		return "Part of a theme"
 	case "manual":
