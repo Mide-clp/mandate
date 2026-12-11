@@ -154,3 +154,13 @@ func TestSinceWords(t *testing.T) {
 		}
 	}
 }
+
+// The not-found line prints a ticker in capitals and a longer name whole,
+// as typed.
+func TestTypedName(t *testing.T) {
+	for q, want := range map[string]string{"zzzz": "ZZZZ", "$bonk": "BONK", "jupiter-exchange-solana": "jupiter-exchange-solana", "Dog Wif Hat": "Dog Wif Hat"} {
+		if got := typedName(q); got != want {
+			t.Errorf("typedName(%q) = %q", q, got)
+		}
+	}
+}

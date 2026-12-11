@@ -182,6 +182,22 @@ func (s *Service) name(t notes.Token) string {
 }
 
 // Page builds the page for q (a ticker or a mint).
+// typedName is what a person typed, as the not-found line prints it: a
+// ticker in capitals (zzzz, $zzzz), anything longer or with other marks
+// whole, as typed (jupiter-exchange-solana), never shortened.
+func typedName(q string) string {
+	t := strings.TrimPrefix(q, "$")
+	if len(t) > 12 {
+		return t
+	}
+	for _, r := range t {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9') {
+			return t
+		}
+	}
+	return strings.ToUpper(t)
+}
+
 func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	q = strings.TrimSpace(q)
 	p := Page{Q: q, Past: []notes.PastOut{}, Measures: []MeasureNow{}}
@@ -194,7 +210,7 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	switch state {
 	case StateNotFound:
 		p.State = StateNotFound
-		p.Sentence = fmt.Sprintf("Mandate cannot find a Solana coin called %s.", strings.ToUpper(strings.TrimPrefix(q, "$")))
+		p.Sentence = fmt.Sprintf("Mandate cannot find a Solana coin called %s.", typedName(q))
 		if IsAddress(q) {
 			p.Sentence = "Mandate cannot find a Solana coin at this address."
 		}
