@@ -200,8 +200,8 @@ func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err
 		return answer("queued", "Mandate is already researching "+name+" in depth. It shows on this page when it is done."), true, nil
 	}
 	if p != nil && p.ResearchedAt != nil && now.Sub(*p.ResearchedAt) < FreshFor {
-		return answer("fresh", "Mandate researched "+name+" in depth on "+p.ResearchedAt.UTC().Format("2 Jan at 15:04 UTC")+
-			". It researches a coin again after three days, or sooner when its facts change."), true, nil
+		return answer("fresh", "Mandate's research on "+name+" is up to date."+
+			" It researches a coin again after three days, or sooner when its facts change."), true, nil
 	}
 	if s.Paused != nil && s.Paused(ctx) {
 		return answer("paused", DivePausedLine), true, nil

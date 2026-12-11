@@ -244,7 +244,7 @@ func TestDiveProgress(t *testing.T) {
 	old := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
 	done := []eBundleRow{{ID: "b1", Status: "done", StartedAt: old.Add(-time.Hour), FinishedAt: &old}}
 	p := progressOf(done, nil, nil, "JUP", now)
-	if p.State != "done" || p.ResearchedAt == nil || !p.ResearchedAt.Equal(old) || p.StepsDone != 6 || p.Line != "Mandate researched JUP in depth on 1 Dec." {
+	if p.State != "done" || p.ResearchedAt == nil || !p.ResearchedAt.Equal(old) || p.StepsDone != 6 || p.Line != "Mandate has researched JUP in depth." {
 		t.Errorf("done: %+v", p)
 	}
 	p = progressOf(done, []eJob{{Status: "queued", CreatedAt: now}}, nil, "JUP", now)

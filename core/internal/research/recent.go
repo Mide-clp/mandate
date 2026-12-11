@@ -13,8 +13,11 @@ import (
 )
 
 // Recently researched (GET /api/research/recent): the coins whose shared
-// research in depth finished in the last RecentDays, newest first, at most
-// RecentMost. Never a pick: no call, no score, no wallet, no asker.
+// research in depth finished in the last RecentDays, at most RecentMost.
+// Never a pick: no call, no score, no wallet, no asker, and never when the
+// research was done. A row carries only the person's own date: when their
+// wallet last listed the coin, asked about it or asked for its research.
+// Rows with such a date come first, newest first.
 //
 // A person sees only coins they brought: the mints their browser sends
 // (coins it opened) and, signed in, the wallet's own (held by it or a
@@ -27,10 +30,17 @@ const (
 
 // RecentCoin is one row of the list.
 type RecentCoin struct {
-	Mint         string    `json:"mint"`
-	Symbol       string    `json:"symbol"`
-	Name         string    `json:"name"`
-	ResearchedAt time.Time `json:"researched_at"`
+	Mint   string `json:"mint"`
+	Symbol string `json:"symbol"`
+	Name   string `json:"name"`
+	// YoursAt is the signed-in wallet's latest own step on the coin, and
+	// Yours which one: "list" (added it to its list), "asked" (asked a
+	// question) or "dive" (asked for its research). Empty when the wallet
+	// took none (a coin it only holds, or one the browser sent).
+	YoursAt *time.Time `json:"yours_at,omitempty"`
+	Yours   string     `json:"yours,omitempty"`
+
+	researched time.Time // never sent: it only keeps the list to this week
 }
 
 type recentCache struct {
@@ -69,7 +79,7 @@ func (s *Seam) finished(ctx context.Context, now time.Time) (map[string]time.Tim
 
 // Recent is the list for one person: of mints (their browser's) and the
 // signed-in wallet's own coins, those researched in depth in the last
-// RecentDays, newest first.
+// RecentDays, ordered by the person's own date.
 func (s *Seam) Recent(ctx context.Context, now time.Time, wallet string, mints []string) ([]RecentCoin, error) {
 	out := []RecentCoin{}
 	if (wallet == "" && len(mints) == 0) || s.cfg.Pool == nil {
@@ -88,8 +98,17 @@ func (s *Seam) Recent(ctx context.Context, now time.Time, wallet string, mints [
 				(select e.symbol from mandate.user_event e where e.mint = r.mint and e.symbol <> '' order by e.at desc limit 1),
 				(select l.symbol from mandate.user_list l where l.mint = r.mint and l.symbol <> '' limit 1), ''),
 			coalesce((select n.name from mandate.analyst_note n where n.mint = r.mint and n.name <> '' order by n.id desc limit 1),
-				(select l.name from mandate.user_list l where l.mint = r.mint and l.name <> '' limit 1), '')
+				(select l.name from mandate.user_list l where l.mint = r.mint and l.name <> '' limit 1), ''),
+			y.kind, y.at
 		from mandate.research_subject r
+		left join lateral (select x.kind, x.at from (
+				select 'list' as kind, l.added_at as at from mandate.user_list l where $2 <> '' and l.wallet_hash = $2 and l.mint = r.mint
+				union all
+				select case e.kind when 'dive' then 'dive' else 'list' end, e.at from mandate.user_event e
+				where $2 <> '' and e.wallet_hash = $2 and e.mint = r.mint and e.kind in ('dive', 'list_add')
+				union all
+				select 'asked', a.asked_at from mandate.research_ask a where $2 <> '' and a.wallet_hash = $2 and a.subject_id = r.subject_id
+			) x order by x.at desc limit 1) y on true
 		where r.mint = any($1) or ($2 <> '' and (
 			r.mint in (select mint from mandate.user_list where wallet_hash = $2)
 			or r.mint in (select mint from mandate.user_event where wallet_hash = $2)
@@ -105,25 +124,40 @@ func (s *Seam) Recent(ctx context.Context, now time.Time, wallet string, mints [
 	defer rows.Close()
 	for rows.Next() {
 		var sid string
+		var kind *string
 		var c RecentCoin
-		if err := rows.Scan(&sid, &c.Mint, &c.Symbol, &c.Name); err != nil {
+		if err := rows.Scan(&sid, &c.Mint, &c.Symbol, &c.Name, &kind, &c.YoursAt); err != nil {
 			return nil, err
 		}
 		at, ok := done[sid]
 		if !ok || now.Sub(at) > RecentDays*24*time.Hour {
 			continue
 		}
-		c.ResearchedAt = at
+		c.researched = at
+		if kind != nil && c.YoursAt != nil {
+			u := c.YoursAt.UTC()
+			c.Yours, c.YoursAt = *kind, &u
+		} else {
+			c.YoursAt = nil
+		}
 		out = append(out, c)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	// The person's own date first, newest first; then the rest, the newest
+	// research first so the cut keeps the freshest.
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].ResearchedAt.Equal(out[j].ResearchedAt) {
-			return out[i].Mint < out[j].Mint
+		a, b := out[i], out[j]
+		switch {
+		case a.YoursAt != nil && b.YoursAt != nil && !a.YoursAt.Equal(*b.YoursAt):
+			return a.YoursAt.After(*b.YoursAt)
+		case (a.YoursAt != nil) != (b.YoursAt != nil):
+			return a.YoursAt != nil
+		case !a.researched.Equal(b.researched):
+			return a.researched.After(b.researched)
 		}
-		return out[i].ResearchedAt.After(out[j].ResearchedAt)
+		return a.Mint < b.Mint
 	})
 	if len(out) > RecentMost {
 		out = out[:RecentMost]

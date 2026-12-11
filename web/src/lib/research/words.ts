@@ -12,14 +12,12 @@ const whenWords = (iso: string) => {
     : dd(iso).replace(' ', '\u00a0');
 };
 
-/** The coin header's dates, the same on every layout: "Researched 7 Dec · Updated 09:19, next update 11:00". */
-export function bylineWords(researched: string | null | undefined, updated: string | null | undefined, next: string | null | undefined): string {
-  const parts: string[] = [];
-  if (researched) parts.push(`Researched ${dd(researched).replace(' ', '\u00a0')}`);
-  const up = updated && updated !== researched ? `Updated ${whenWords(updated)}` : '';
+/** The coin header's dates, the same on every layout: "Updated 09:19, next update 11:00".
+ * They say how fresh the numbers are. The header never says when the research was done. */
+export function bylineWords(updated: string | null | undefined, next: string | null | undefined): string {
+  const up = updated ? `Updated ${whenWords(updated)}` : '';
   const nx = next && Date.parse(next) > Date.now() ? `next update ${whenWords(next)}` : '';
-  if (up || nx) parts.push(up && nx ? `${up}, ${nx}` : (up || nx.charAt(0).toUpperCase() + nx.slice(1)));
-  return parts.join(' · ');
+  return up && nx ? `${up}, ${nx}` : up || nx.charAt(0).toUpperCase() + nx.slice(1);
 }
 
 /** The four researchers, in reading order, and what each looks at. */

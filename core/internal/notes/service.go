@@ -642,8 +642,8 @@ func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact,
 	var b strings.Builder
 	name := orStr(t.Symbol, ShortAddress(t.Mint))
 	fmt.Fprintf(&b, "%s. %s\n\n", name, verdict)
-	fmt.Fprintf(&b, "The call: %s over the next 7 days, %d out of 100 sure. %s\n\n", SaidWords(d.Call.Said, d.Call.Benchmark), d.Call.Confidence,
-		GradeSentence(d.Call.Said, d.Call.Benchmark, at))
+	fmt.Fprintf(&b, "The call: %s, %d out of 100 sure. Checked on %s.\n\n", lowerSaid(SaidWords(d.Call.Said, d.Call.Benchmark)), d.Call.Confidence,
+		GradedOn(at).Format("2 January"))
 	fmt.Fprintf(&b, "The case: %s\n\nThe case against: %s\n\nWhat would prove it wrong:\n", Render(d.CaseFor, facts), Render(d.CaseAgainst, facts))
 	for _, c := range conds {
 		read := "not known"
@@ -669,4 +669,12 @@ func StateWords(s string) string {
 		return "Broken"
 	}
 	return "Could not check"
+}
+
+// lowerSaid starts a call's words in lower case, for the middle of a sentence.
+func lowerSaid(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToLower(s[:1]) + s[1:]
 }

@@ -154,19 +154,31 @@ const (
 	MaxConditions = 5
 )
 
-// SaidWords is a call in the page's words: "Ahead of SOL", "Behind SOL"
-// or "Within 5 points of SOL".
-func SaidWords(said, bench string) string {
-	if bench == "" {
-		bench = Benchmark
+// BenchName is a benchmark as the pages write it: "SOL", and "Bitcoin"
+// (never "BTC") for SOL's own call.
+func BenchName(bench string) string {
+	switch bench {
+	case "":
+		return Benchmark
+	case SOLBenchmark, "Bitcoin", "bitcoin":
+		return "Bitcoin"
 	}
+	return bench
+}
+
+// SaidWords is a call in the page's words: "Ends the week more than 5%
+// ahead of SOL's move", "Ends the week more than 5% behind SOL's move" or
+// "Ends the week within 5% of SOL's move, up or down". The 5% is the gap
+// between the two 7-day changes, in percentage points.
+func SaidWords(said, bench string) string {
+	b := BenchName(bench)
 	switch said {
 	case Ahead:
-		return "Ahead of " + bench
+		return "Ends the week more than 5% ahead of " + b + "'s move"
 	case Behind:
-		return "Behind " + bench
+		return "Ends the week more than 5% behind " + b + "'s move"
 	case Within:
-		return "Within 5 points of " + bench
+		return "Ends the week within 5% of " + b + "'s move, up or down"
 	}
 	return ""
 }
@@ -178,19 +190,17 @@ func GradedOn(written time.Time) time.Time {
 
 // GradeSentence says when a call is right and when it is graded, for the
 // coin page to print under the call: "Right if it ends the week more than
-// 5 points ahead of SOL. Checked on 12 December."
+// 5% ahead of SOL's move. Checked on 12 December."
 func GradeSentence(said, bench string, written time.Time) string {
-	if bench == "" {
-		bench = Benchmark
-	}
+	b := BenchName(bench)
 	var right string
 	switch said {
 	case Ahead:
-		right = "more than 5 points ahead of " + bench
+		right = "more than 5% ahead of " + b + "'s move"
 	case Behind:
-		right = "more than 5 points behind " + bench
+		right = "more than 5% behind " + b + "'s move"
 	case Within:
-		right = "within 5 points of " + bench
+		right = "within 5% of " + b + "'s move, up or down"
 	default:
 		return ""
 	}

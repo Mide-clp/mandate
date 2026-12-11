@@ -281,7 +281,7 @@ func TestStartDiveFreshAgainAndLimit(t *testing.T) {
 		}
 		return rec.Code, d
 	}
-	if code, d := call("POST"); code != 200 || d.State != "fresh" || d.ResearchedAt == nil || !strings.Contains(d.Line, "on 6 Dec at 05:00 UTC") || f.redone != 0 || len(f.asked) != 0 {
+	if code, d := call("POST"); code != 200 || d.State != "fresh" || d.ResearchedAt == nil || !strings.Contains(d.Line, "is up to date") || strings.Contains(d.Line, "6 Dec") || f.redone != 0 || len(f.asked) != 0 {
 		t.Fatalf("fresh: %d %+v", code, d)
 	}
 	at = now.Add(-80 * time.Hour)

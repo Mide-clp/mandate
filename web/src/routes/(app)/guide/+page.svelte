@@ -25,7 +25,7 @@
   ]);
   const WORDS: [string, string][] = [
     ['Note', 'What Mandate writes about one coin: a call, the case for, the case against and its conditions. Never rewritten.'],
-    ['Call', 'Where the coin will end the next 7 days against SOL: more than 5 points ahead, more than 5 behind, or within 5.'],
+    ['Call', "How the coin's price will move over the next 7 days next to SOL's move: more than 5% ahead, more than 5% behind, or within 5% of it, up or down. If SOL rises 8% and the coin rises 12%, the coin ends 4% ahead, which is within 5%. SOL's own call is against Bitcoin."],
     ['Fact', 'One number or headline with its source and the time it was read. Every claim cites at least one.'],
     ['Condition', 'Something Mandate checks each day. If it breaks, it counts against the note.'],
     ['Within limit', 'The condition was inside its limit at the last check.'],

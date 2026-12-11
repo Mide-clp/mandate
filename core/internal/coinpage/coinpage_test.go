@@ -63,7 +63,7 @@ func TestCoinPage(t *testing.T) {
 		values ($1, 'top10_share', 'top10_share', 'share held by the 10 largest holders', 0.31, 'share', '31.0%', $2, 'h1', 'data.attributes.holders') returning id`, mintA, now).Scan(&fid); err != nil {
 		t.Fatal(err)
 	}
-	call := `{"benchmark":"SOL","said":"ahead","confidence":62,"horizon_days":7,"band_points":5,"grade_sentence":"Right if it ends the week more than 5 points ahead of SOL. Graded on 12 December.","graded_on":"2026-12-12"}`
+	call := `{"benchmark":"SOL","said":"ahead","confidence":62,"horizon_days":7,"band_points":5,"grade_sentence":"Right if it ends the week more than 5% ahead of SOL's move. Graded on 12 December.","graded_on":"2026-12-12"}`
 	var nid int64
 	if err := pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, name, status, fact_ids, case_for, case_against, call, verdict, sha256, written_at)
 		values ($1, 'AAA', 'Token A', 'ready', $2, 'Holders keep growing.', 'Most of it sits in ten wallets.', $3, '1 of 1 conditions holds', 'abc123', $4) returning id`,
@@ -85,7 +85,7 @@ func TestCoinPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p.State != StateNote || p.Mint != mintA || p.Symbol != "AAA" || p.Note == nil || len(p.Note.Conditions) != 1 ||
-		p.Sentence != "Mandate says AAA will end the week ahead of SOL." || p.Sub != "The one condition in the note is within its limit. Mandate checks each condition once a day." ||
+		p.Sentence != "Mandate's call: AAA ends the week more than 5% ahead of SOL's move." || p.Sub != "The one condition in the note is within its limit. Mandate checks each condition once a day." ||
 		p.FactsBase != "/api/coins/"+mintA+"/" {
 		b, _ := json.Marshal(p)
 		t.Fatalf("note page %s", b)
@@ -146,10 +146,11 @@ func itoa(v int64) string { b, _ := json.Marshal(v); return string(b) }
 
 func TestSinceWords(t *testing.T) {
 	for _, c := range []struct {
-		p    float64
-		want string
-	}{{-0.1, "0.1 points behind SOL"}, {0.02, "level with SOL"}, {6.24, "6.2 points ahead of SOL"}} {
-		if got := SinceWords(c.p, "SOL"); got != c.want {
+		p     float64
+		bench string
+		want  string
+	}{{-0.1, "SOL", "0.1% behind SOL"}, {0.02, "SOL", "level with SOL"}, {6.24, "SOL", "6.2% ahead of SOL"}, {-7, "BTC", "7.0% behind Bitcoin"}} {
+		if got := SinceWords(c.p, c.bench); got != c.want {
 			t.Fatalf("%v: %q", c.p, got)
 		}
 	}

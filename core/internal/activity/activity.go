@@ -245,7 +245,7 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 		}
 		var call notes.CanonicalCall
 		if len(rawCall) > 0 && json.Unmarshal(rawCall, &call) == nil && call.Said != "" {
-			s.Rest = fmt.Sprintf(": %s over 7 days, how sure: %d of 100.", lowerFirst(notes.SaidWords(call.Said, call.Benchmark)), call.Confidence)
+			s.Rest = fmt.Sprintf(": %s, how sure: %d of 100.", lowerFirst(notes.SaidWords(call.Said, call.Benchmark)), call.Confidence)
 		} else {
 			s.Rest = "."
 		}

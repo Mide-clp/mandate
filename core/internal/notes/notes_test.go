@@ -133,7 +133,7 @@ func TestGrade(t *testing.T) {
 	written := time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC)
 	call := CallWith(Call{Said: Ahead}, "SOL", &Fact{ID: 1, Value: &tp}, &Fact{ID: 2, Value: &sp}, written)
 	if call.Benchmark != "SOL" || call.HorizonDays != 7 || call.BandPoints != 5 || !strings.Contains(call.Rule, "5 percentage points") ||
-		call.GradeSentence != "Right if it ends the week more than 5 points ahead of SOL. Checked on 12 December." || call.GradedOn != "2026-12-12" {
+		call.GradeSentence != "Right if it ends the week more than 5% ahead of SOL's move. Checked on 12 December." || call.GradedOn != "2026-12-12" {
 		t.Fatalf("%+v", call)
 	}
 	cases := []struct {
@@ -157,11 +157,11 @@ func TestGrade(t *testing.T) {
 	if _, _, _, ok := Grade(CanonicalCall{Said: Ahead}, 1, 1); ok {
 		t.Error("a call with no starting prices cannot be graded")
 	}
-	if SaidWords(Within, "SOL") != "Within 5 points of SOL" || SaidWords(Behind, "SOL") != "Behind SOL" || SaidWords(Ahead, "BTC") != "Ahead of BTC" {
+	if SaidWords(Within, "SOL") != "Ends the week within 5% of SOL's move, up or down" || SaidWords(Behind, "SOL") != "Ends the week more than 5% behind SOL's move" || SaidWords(Ahead, "BTC") != "Ends the week more than 5% ahead of Bitcoin's move" {
 		t.Error(SaidWords(Within, "SOL"))
 	}
-	if GradeSentence(Within, "BTC", written) != "Right if it ends the week within 5 points of BTC. Checked on 12 December." ||
-		GradeSentence(Behind, "SOL", time.Date(2026, 12, 7, 23, 59, 0, 0, time.UTC)) != "Right if it ends the week more than 5 points behind SOL. Checked on 14 December." {
+	if GradeSentence(Within, "BTC", written) != "Right if it ends the week within 5% of Bitcoin's move, up or down. Checked on 12 December." ||
+		GradeSentence(Behind, "SOL", time.Date(2026, 12, 7, 23, 59, 0, 0, time.UTC)) != "Right if it ends the week more than 5% behind SOL's move. Checked on 14 December." {
 		t.Error(GradeSentence(Within, "BTC", written))
 	}
 	// SOL itself is judged against BTC; every other token against SOL

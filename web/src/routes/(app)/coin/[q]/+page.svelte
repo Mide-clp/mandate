@@ -175,13 +175,14 @@
   const noNote = $derived(!!d && ['writing', 'limit', 'thin', 'none', 'stopped'].includes(d.state));
   // A note still in progress after five minutes: the page says so. During writing, the page reads it every few seconds.
   const slow = (x: Desk) => x.state === 'writing' && !!x.writing_since && Date.now() - Date.parse(x.writing_since) > 5 * 60_000;
-  const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${sym} will end the week within ${band} points of ${bench}.` : `${sym} will end the week ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}.`);
-  const rule = $derived(!call ? '' : call.said === 'within' ? `Within ${band} points of ${bench}` : `More than ${band} points ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}`);
+  const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${sym} will end the week within ${band}% of ${bench}'s move, up or down.` : `${sym} will end the week more than ${band}% ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}'s move.`);
+  const rule = $derived(!call ? '' : call.said === 'within' ? `Within ${band}% of ${bench}'s move, up or down` : `More than ${band}% ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}'s move`);
   const hour = $derived(String(d?.check_hour ?? 11).padStart(2, '0') + ':00');
   const written = $derived(note?.written_at ? new Date(note.written_at) : null);
   const firstCheck = $derived(written ? new Date(written.getTime() + 86400000).toISOString() : null);
   const day = $derived(d?.so_far?.day ?? (written ? Math.min(7, Math.floor((Date.now() - written.getTime()) / 86400000)) : 0));
-  const vs = (v: number, b: string) => (Math.abs(v) < 0.05 ? `level with ${b}` : `${Math.abs(v).toFixed(1)} points ${v > 0 ? 'ahead of' : 'behind'} ${b}`);
+  // The gap between the two 7-day changes, in percentage points, written as %: "6.2% ahead of SOL". One name a benchmark: SOL, Bitcoin.
+  const vs = (v: number, b: string) => { const n = b === 'BTC' ? 'Bitcoin' : b; return Math.abs(v) < 0.05 ? `level with ${n}` : `${Math.abs(v).toFixed(1)}% ${v > 0 ? 'ahead of' : 'behind'} ${n}`; };
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const pos = (v: number) => Math.max(2, Math.min(98, 50 + v * (50 / 15)));
   const usedFacts = $derived(d?.facts.filter((f) => f.used.length) ?? []);
@@ -514,7 +515,7 @@
       {#if note?.headline}<p class="lede">{note.headline}</p>{/if}
       {#if note}
         <p class="byline">
-          {#if researchAt}<span>{bylineWords(d?.dive?.at && d.dive.at > researchAt ? d.dive.at : researchAt, null, nextAt)}</span>{/if}
+          {#if researchAt && bylineWords(null, nextAt)}<span>{bylineWords(null, nextAt)}</span>{/if}
           <span>The same for everyone who opens {sym}</span>
           <span>{note.written_at ? `Note of ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : 'The note'}</span>
           {#if d.versions.length > 1}<a href="#earlier">Earlier notes ({d.versions.length - 1})</a>{/if}
@@ -539,22 +540,22 @@
               {@const r = call.result}
               <span class="lab">After 7 days</span>
               <p class="v">Ended {vs(r.points, bench)}</p>
-              <div class="track" role="img" aria-label="Ended {vs(r.points, bench)}; the band is {band} points either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(r.points)}%"></span></div>
-              <div class="scale"><span>15 behind</span><span>level</span><span>15 ahead</span></div>
+              <div class="track" role="img" aria-label="Ended {vs(r.points, bench)}; the band is {band}% either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(r.points)}%"></span></div>
+              <div class="scale"><span>15% behind</span><span>level</span><span>15% ahead</span></div>
               <p class="s"><Mark st={r.right ? 'holds' : 'broken'} word={r.right ? 'Right' : 'Wrong'} /></p>
             {:else if d.so_far && day >= 1}
               <span class="lab">So far, day {day} of 7</span>
               <p class="v">{cap(vs(d.so_far.points, bench))}</p>
-              <div class="track" role="img" aria-label="{vs(d.so_far.points, bench)}; the band is {band} points either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(d.so_far.points)}%"></span></div>
-              <div class="scale"><span>15 behind</span><span>level</span><span>15 ahead</span></div>
+              <div class="track" role="img" aria-label="{vs(d.so_far.points, bench)}; the band is {band}% either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(d.so_far.points)}%"></span></div>
+              <div class="scale"><span>15% behind</span><span>level</span><span>15% ahead</span></div>
             {:else if day < 1}
               <span class="lab">So far, day 0 of 7</span>
               <p class="v">Checked for the first time on {dd(firstCheck)}</p>
             {:else if d.vs_bench_7d}
               <span class="lab">The last 7 days</span>
               <p class="v">{cap(vs(d.vs_bench_7d.points, d.vs_bench_7d.benchmark))}</p>
-              <div class="track" role="img" aria-label="{vs(d.vs_bench_7d.points, d.vs_bench_7d.benchmark)}; the band is {band} points either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(d.vs_bench_7d.points)}%"></span></div>
-              <div class="scale"><span>15 behind</span><span>level</span><span>15 ahead</span></div>
+              <div class="track" role="img" aria-label="{vs(d.vs_bench_7d.points, d.vs_bench_7d.benchmark)}; the band is {band}% either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(d.vs_bench_7d.points)}%"></span></div>
+              <div class="scale"><span>15% behind</span><span>level</span><span>15% ahead</span></div>
             {:else}
               <span class="lab">So far, day {day} of 7</span>
               <p class="v">No number yet</p>{#if call.due_at}<p class="s">The call is checked on {dd(call.due_at)}.</p>{/if}

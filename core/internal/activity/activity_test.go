@@ -168,7 +168,7 @@ func TestSteps(t *testing.T) {
 		byID[s.ID] = s
 	}
 	jup := byID["note-1"]
-	if jup.Lead != "Wrote the first note on JUP" || jup.Rest != ": ahead of SOL over 7 days, how sure: 58 of 100. 2 conditions." {
+	if jup.Lead != "Wrote the first note on JUP" || jup.Rest != ": ends the week more than 5% ahead of SOL's move, how sure: 58 of 100. 2 conditions." {
 		t.Fatalf("note step: %+v", jup)
 	}
 	if !strings.Contains(jup.Quiet, "Checked on 12 December") || strings.Contains(byID["note-3"].Quiet, "Solana") {

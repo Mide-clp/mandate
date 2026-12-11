@@ -131,7 +131,7 @@ func progressOf(dives []eBundleRow, jobs []eJob, bundle func(string) *eBundle, s
 	case waiting:
 		p.State, p.Line = "queued", "Mandate has "+sym+" in line for research in depth."
 	case p.ResearchedAt != nil:
-		p.State, p.Line = "done", "Mandate researched "+sym+" in depth on "+day(*p.ResearchedAt)+"."
+		p.State, p.Line = "done", "Mandate has researched "+sym+" in depth."
 	}
 	if p.State != "running" {
 		for _, st := range diveSteps {

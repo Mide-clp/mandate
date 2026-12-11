@@ -33,16 +33,18 @@ type cachedSince struct {
 	token, bench float64
 }
 
-// SinceWords says a gap in points against a benchmark.
+// SinceWords says the gap between a coin's change and its benchmark's, in
+// percentage points written as %: "6.2% ahead of SOL", "level with Bitcoin".
 func SinceWords(points float64, bench string) string {
+	b := notes.BenchName(bench)
 	r := math.Round(math.Abs(points)*10) / 10
 	switch {
 	case r < 0.05:
-		return "level with " + bench
+		return "level with " + b
 	case points > 0:
-		return fmt.Sprintf("%s points ahead of %s", trimPoint(r), bench)
+		return fmt.Sprintf("%s%% ahead of %s", trimPoint(r), b)
 	}
-	return fmt.Sprintf("%s points behind %s", trimPoint(r), bench)
+	return fmt.Sprintf("%s%% behind %s", trimPoint(r), b)
 }
 
 func trimPoint(v float64) string {

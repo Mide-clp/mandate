@@ -278,7 +278,8 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 }
 
 // noteSentence opens a page with a note:
-// "Mandate says JUP will end the week ahead of SOL." and a line that counts
+// "Mandate's call: JUP ends the week more than 5% ahead of SOL's move."
+// and a line that counts
 // the conditions within their limits and names a close one with both
 // numbers; when one is broken, it leads with the warning sign.
 func noteSentence(who string, n *notes.NoteOut) (string, string) {
@@ -311,7 +312,7 @@ func noteSentence(who string, n *notes.NoteOut) (string, string) {
 	if broken != nil {
 		sentence := fmt.Sprintf("A warning sign has gone off on %s: %s.", who, lowerFirst(strings.TrimSuffix(broken.Sentence, ".")))
 		if said != "" {
-			sentence = fmt.Sprintf("Mandate said %s would end the week %s. A warning sign has gone off: %s.", who, said, lowerFirst(strings.TrimSuffix(broken.Sentence, ".")))
+			sentence = fmt.Sprintf("Mandate's call was that %s %s. A warning sign has gone off: %s.", who, said, lowerFirst(strings.TrimSuffix(broken.Sentence, ".")))
 		}
 		sub := fmt.Sprintf("It was at %s at the last check, and the limit is %s. That is 1 of the %d conditions in the note. %s",
 			broken.LastRead.Display, broken.Limit.Display, total, daily)
@@ -319,7 +320,7 @@ func noteSentence(who string, n *notes.NoteOut) (string, string) {
 	}
 	sentence := fmt.Sprintf("Mandate's note on %s.", who)
 	if said != "" {
-		sentence = fmt.Sprintf("Mandate says %s will end the week %s.", who, said)
+		sentence = fmt.Sprintf("Mandate's call: %s %s.", who, said)
 	}
 	var sub []string
 	switch {

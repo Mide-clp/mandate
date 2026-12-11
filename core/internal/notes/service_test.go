@@ -203,8 +203,8 @@ func TestNoteEndToEnd(t *testing.T) {
 		t.Fatalf("%+v %v", co, err)
 	}
 	no := co.Note
-	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ahead of SOL" || no.Call.Horizon != 7 ||
-		!strings.HasPrefix(no.Call.GradeSentence, "Right if it ends the week more than 5 points ahead of SOL. Checked on ") || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
+	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ends the week more than 5% ahead of SOL's move" || no.Call.Horizon != 7 ||
+		!strings.HasPrefix(no.Call.GradeSentence, "Right if it ends the week more than 5% ahead of SOL's move. Checked on ") || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
 		t.Fatalf("note: %+v", no)
 	}
 	if no.Conditions[1].State != Close || no.Conditions[1].LastRead.Display != "41.8%" || no.Conditions[1].Changed == nil {
@@ -281,8 +281,8 @@ func TestSOLIsJudgedAgainstBTC(t *testing.T) {
 		t.Fatalf("%+v %v", res, err)
 	}
 	co, err := s.Coin(ctx, WSOL)
-	if err != nil || co.Note == nil || co.Note.Call.Benchmark != "BTC" || co.Note.Call.SaidWords != "Within 5 points of BTC" ||
-		co.Note.Call.BenchUSD == nil || *co.Note.Call.BenchUSD != 90000 || !strings.Contains(co.Note.Text, "within 5 points of BTC") {
+	if err != nil || co.Note == nil || co.Note.Call.Benchmark != "BTC" || co.Note.Call.SaidWords != "Ends the week within 5% of Bitcoin's move, up or down" ||
+		co.Note.Call.BenchUSD == nil || *co.Note.Call.BenchUSD != 90000 || !strings.Contains(co.Note.Text, "within 5% of Bitcoin's move, up or down") {
 		t.Fatalf("%+v %v", co.Note, err)
 	}
 }

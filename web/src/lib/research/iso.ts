@@ -226,21 +226,21 @@ export function bandViz(band: number, sym: string, bench: string, said: 'within'
   const W = 360, b = Math.max(1, Math.min(18, band)), X = (p: number) => 180 + p * 8, B = esc(bench);
   const side = said === 'ahead' || said === 'behind' ? said : null;
   const zone = side === 'behind' ? [20, X(-b) - 20] : side === 'ahead' ? [X(b), 340 - X(b)] : [X(-b), b * 16];
-  const label = side ? `The call is right if ${sym} ends more than ${band} points ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}` : `The call is right if ${sym} ends within ${band} points of ${bench}`;
+  const label = side ? `The call is right if ${sym} ends the week more than ${band}% ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}'s move` : `The call is right if ${sym} ends the week within ${band}% of ${bench}'s move, up or down`;
   const on = 'font-weight="700" fill="var(--ink)"', off = 'fill="var(--ink-3)"';
   // Each letter of an edge's words is about 7 px wide. The words stay on their side of the middle and inside the picture.
-  const lw = `${band} points behind`.length * 7, rw = `${band} points ahead`.length * 7;
+  const lw = `${band}% worse`.length * 7, rw = `${band}% better`.length * 7;
   const le = Math.max(lw + 4, Math.min(X(-b) - 6, 172)), rs = Math.min(W - 4 - rw, Math.max(X(b) + 6, 188));
   const tick = (ex: number, tx: number) => (Math.abs(ex - tx) > 6 ? `<path class="lead" d="M${ex},40L${tx},47"/>` : '');
-  return `<svg viewBox="0 -3 ${W} 67" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band} points behind</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band} points ahead</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
+  return `<svg viewBox="0 -3 ${W} 67" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band}% worse</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band}% better</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
 }
 export type Way = { name: string; chance: number; move: number };
 /** Three curves from today to the end of the period. A more likely case has a thicker curve. The level band is shaded. */
 export function fanViz(ways: Way[], o: { band: number | null; days: number; bench: string; from: string; to: string; narrow: boolean }) {
   const nar = o.narrow, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const inBand = (m: number) => o.band != null && m !== 0 && Math.abs(m) <= o.band;
-  const endWord = (m: number) => (m === 0 ? 'level with ' + o.bench : (inBand(m) ? 'level, ' : '') + Math.abs(m) + ' points ' + (m > 0 ? 'ahead' : 'behind'));
-  const from = (nar ? '' : 'Today, ') + o.from, to = (nar ? '' : o.days + ' days on, ') + o.to, key = o.band != null ? 'Level: within ' + o.band + ' points' : '';
+  const endWord = (m: number) => (m === 0 ? 'level with ' + o.bench : (inBand(m) ? 'level, ' : '') + Math.abs(m) + '% ' + (m > 0 ? 'ahead' : 'behind'));
+  const from = (nar ? '' : 'Today, ') + o.from, to = (nar ? '' : o.days + ' days on, ') + o.to, key = o.band != null ? 'Level: within ' + o.band + '% of ' + o.bench + "'s move, up or down" : '';
   // At every width, the band's key has its own line under the dates.
   const H = 250 + (key ? 24 : 0), W = Math.max(nar ? 350 : 520, Math.ceil(x1 + 31 + Math.max(...ways.map((w) => endWord(w.move).length)) * 7.2 + 4)), ax = 242;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;

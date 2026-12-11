@@ -15,8 +15,9 @@ import (
 
 // Recently researched lists only a person's own coins: the mints their
 // browser sends and, signed in, the wallet's own (its list, its dives); never
-// another wallet's coin, never a dive older than 7 days, newest first, with
-// no wallet, asker, call or score. A fresh visitor sees nothing.
+// another wallet's coin, never a dive older than 7 days, with no wallet,
+// asker, call, score or research date. A row dates only the person's own
+// step, and those rows come first, newest first. A fresh visitor sees nothing.
 func TestRecentlyResearched(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
@@ -83,9 +84,16 @@ func TestRecentlyResearched(t *testing.T) {
 		}
 		got := []string{}
 		for _, c := range raw["coins"] {
-			got = append(got, c["symbol"].(string))
+			w := c["symbol"].(string)
+			if y, ok := c["yours"].(string); ok {
+				if _, dated := c["yours_at"].(string); !dated {
+					t.Fatalf("%s: %q with no date", w, y)
+				}
+				w += ":" + y
+			}
+			got = append(got, w)
 			for k := range c {
-				if k != "mint" && k != "symbol" && k != "name" && k != "researched_at" {
+				if k != "mint" && k != "symbol" && k != "name" && k != "yours" && k != "yours_at" {
 					t.Fatalf("a row carries %q: %v", k, c)
 				}
 			}
@@ -99,7 +107,9 @@ func TestRecentlyResearched(t *testing.T) {
 		t.Fatalf("signed out with its coin: %s", got)
 	}
 	signed = a
-	if got := strings.Join(list("?mints="+mint(3)), ","); got != "ONE,THREE,FIVE" {
-		t.Fatalf("signed in: %s, want ONE,THREE,FIVE", got)
+	// FIVE's dive is A's newest step, then ONE's place on its list; THREE,
+	// sent by the browser, carries no date of A's.
+	if got := strings.Join(list("?mints="+mint(3)), ","); got != "FIVE:dive,ONE:list,THREE" {
+		t.Fatalf("signed in: %s, want FIVE:dive,ONE:list,THREE", got)
 	}
 }

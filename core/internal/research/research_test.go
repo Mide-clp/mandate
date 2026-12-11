@@ -346,9 +346,9 @@ func TestReportMapped(t *testing.T) {
 		t.Fatalf("ways %+v", r.Ways)
 	}
 	want := []Way{
-		{"AAA ends about 18 points ahead of SOL in 30 days", 46, "Trading stays busy."},
+		{"AAA ends about 18% ahead of SOL in 30 days", 46, "Trading stays busy."},
 		{"AAA ends level with SOL in 30 days", 37, "The busy week fades."},
-		{"AAA ends about 22 points behind SOL in 30 days", 17, "The largest wallets sell."},
+		{"AAA ends about 22% behind SOL in 30 days", 17, "The largest wallets sell."},
 	}
 	for i := range want {
 		if r.Ways[i] != want[i] {

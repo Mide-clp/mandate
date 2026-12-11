@@ -253,7 +253,7 @@ for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet 
 // The asks answer below holds a question on purpose, as if the server let one through. This tests the page itself.
 const OTHER = 'Othr' + '2'.repeat(40);
 // The read below also sends a coin that this browser never opened, as if the server let it through. The page must drop it.
-const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter', researched_at: end }, { mint: 'Bonk' + '3'.repeat(40), symbol: 'NOTMINE', name: 'Not brought', researched_at: end }] };
+const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter' }, { mint: 'Bonk' + '3'.repeat(40), symbol: 'NOTMINE', name: 'Not brought' }] };
 for (const [label, signedAs, inView, recent, fresh] of [['privacy: own wallet, signed in', WALLET, WALLET, null], ['privacy: another wallet, signed in', OTHER, WALLET, null], ['privacy: a wallet, signed out', null, WALLET, null], ['no wallet: recently researched', null, null, RECENT], ['no wallet: nothing opened, nothing listed', null, null, RECENT, true], ['no wallet: nothing to list', null, null, 404]]) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   if (inView) await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, inView);
@@ -276,10 +276,11 @@ for (const [label, signedAs, inView, recent, fresh] of [['privacy: own wallet, s
   await p.waitForTimeout(1500);
   const text = (await p.evaluate(() => document.querySelector('main')?.innerText ?? '')).replace(/\s+/g, ' ');
   const own = signedAs && signedAs === inView;
-  const must = !inView ? (recent === RECENT && !fresh ? ['Recently researched', 'JUP', 'Researched 5 Dec'] : ['Research is done on the coins you bring.']) : own ? ['Research for Your wallet', 'Your questions and answers', 'Is the unlock priced in?'] : ['Research for Wallet', 'Mandate is researching 1 of'];
+  const must = !inView ? (recent === RECENT && !fresh ? ['Recently researched', 'JUP', 'Opened 5 Dec'] : ['Research is done on the coins you bring.']) : own ? ['Research for Your wallet', 'Your questions and answers', 'Is the unlock priced in?'] : ['Research for Wallet', 'Mandate is researching 1 of'];
   const never = own ? [] : ['Is the unlock priced in?', 'Your questions', 'Questions and answers'];
   if (!inView && (recent !== RECENT || fresh)) never.push('Recently researched');
-  if (!inView) never.push('pick', 'buy', 'top coins', 'NOTMINE', 'Not brought');
+  // A date on the list is the visitor's own (when this browser opened the coin), never when the research was done.
+  if (!inView) never.push('pick', 'buy', 'top coins', 'NOTMINE', 'Not brought', 'Researched 5 Dec');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...never.filter((m) => text.toLowerCase().includes(m.toLowerCase())).map((m) => `shows "${m}"`)];
   if (!own && askReads) problems.push(`read questions ${askReads} times for a wallet that is not the reader's`);
   if (BAN.test(text)) problems.push(`shows "${text.match(BAN)[0]}"`);

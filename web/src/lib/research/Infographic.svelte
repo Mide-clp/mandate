@@ -307,7 +307,7 @@
   <header class="chead">
     <div><div class="who"><span class="coin" aria-hidden="true">{#if safeUrl(read.coin.image) && !noImg}<img src={safeUrl(read.coin.image)} alt="" onerror={() => (noImg = true)} />{:else}{sym.slice(0, 4)}{/if}</span><div>
       <h1>{name}<small>{sym}</small></h1>
-      <p class="byline"><span>{bylineWords(read.research?.written_at ?? read.sections.research?.at ?? null, read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
+      <p class="byline"><span>{bylineWords(read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
     </div></div></div>
     <div class="acts"><a class="btn sm" href="#yours"><Icon name="wallet" />Yours</a></div>
   </header>
@@ -335,7 +335,7 @@
     {/if}
     {#if ways.length}
       <div class="tile t-view"><span class="lab">The longer view{days ? `, ${days} days` : ''}</span>
-        {#if viewWord}<p class="big" style="font-size:23px">{viewWord} {RS.view.benchmark}</p>{/if}
+        {#if viewWord}<p class="big" style="font-size:23px">{viewWord} {benchWord(RS.view.benchmark)}</p>{/if}
         <div class="mini3">{#each ['ahead', 'level', 'behind'] as const as o (o)}<div class={TONE[o]}><span>{WAY[o]}</span><i style="width:{chances[o]}%"></i><b>{chances[o]}%</b></div>{/each}</div>
         {#if RS.view.confidence != null}<p class="sub">How sure{days ? `, over ${days} days` : ''}: {RS.view.confidence}%.</p>{/if}
         <a class="go" href="#view">See the three cases</a>
@@ -505,11 +505,11 @@
         </section>
       {:else if has.view}
         <section class="blk" id="view" aria-labelledby="h-view">
-          {@render head('view', 'The longer view', days ? `${days} days, against ${RS.view.benchmark}` : '')}
+          {@render head('view', 'The longer view', days ? `${days} days, against ${benchWord(RS.view.benchmark)}` : '')}
           {#if storyView.trim()}<p class="story wide">{storyView}</p>{/if}
           <div class="panel fan">
-            <div>{@html fanViz(fanWays, { band, days: days ?? 90, bench: RS.view.benchmark, from: dd(RS.written_at ?? read.built_at), to: dd(new Date(Date.parse(RS.written_at ?? read.built_at ?? new Date().toISOString()) + (days ?? 90) * 86400000).toISOString()), narrow })}</div>
-            <div class="ways">{#each ways as w (w.name)}<div class={TONE[outcomeOf(w)]}><div class="hd"><span class="sw" style="height:{(2 + (w.chance ?? 0) / 7).toFixed(1)}px"></span><b>{WAY[outcomeOf(w)]}{outcomeOf(w) !== 'level' && w.move_pct ? ` by ${Math.abs(w.move_pct)} points` : ''}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
+            <div>{@html fanViz(fanWays, { band, days: days ?? 90, bench: benchWord(RS.view.benchmark), from: dd(RS.written_at ?? read.built_at), to: dd(new Date(Date.parse(RS.written_at ?? read.built_at ?? new Date().toISOString()) + (days ?? 90) * 86400000).toISOString()), narrow })}</div>
+            <div class="ways">{#each ways as w (w.name)}<div class={TONE[outcomeOf(w)]}><div class="hd"><span class="sw" style="height:{(2 + (w.chance ?? 0) / 7).toFixed(1)}px"></span><b>{WAY[outcomeOf(w)]}{outcomeOf(w) !== 'level' && w.move_pct ? ` by ${Math.abs(w.move_pct)}%` : ''}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
           </div>
           <p class="note">A thicker line is a likelier case. The three chances add to 100%.</p>
           <Credit kind="price" />
@@ -525,7 +525,7 @@
 
       {#if has.evidence}
         <section class="blk" id="evidence" aria-labelledby="h-evidence">
-          {@render head('evidence', 'The evidence', RS.written_at ? `Deep dive, ${ddt(RS.written_at)}` : '')}
+          {@render head('evidence', 'The evidence', RS.written_at ? 'From the deep dive' : '')}
           <div class="hero2"><div><p class="story">{storyEvidence}</p>
             <p class="say">A claim counts only when Mandate opened its source or it rests on a stored figure.{strengthWord ? ` The evidence is ${strengthWord.toLowerCase()}${empty.length ? `, and empty on ${empty.join(', ')}` : ''}.` : ''}</p></div>
             <div class="art">{@html ART.pile(srcs.length, nFor + nOut, nAg)}</div></div>
@@ -547,7 +547,7 @@
           {/if}
           <details class="more"><summary>Read the detail: all {CL.length} claims and their sources</summary><div class="in">
             <table class="tb"><thead><tr><th>Claim</th><th>About</th><th>Source</th></tr></thead><tbody>{#each CL as c (c.id)}<tr><td>{tidy(c.text)}{#if c.challenge?.text}<br /><span class="faint">Argued against: {tidy(c.challenge.text)}{c.challenge.settle ? ` What would settle it: ${tidy(c.challenge.settle)}` : ''}</span>{/if}</td><td>{c.topic}<br /><span class="faint">{({ adds: 'For', against: 'Against', takes_off: 'Takes points off', none: 'Not counted' } as Record<string, string>)[effectOf(c)] ?? 'Not counted'}</span></td><td class="src">{#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else}{c.source?.name ?? ''}{/if}</td></tr>{/each}</tbody></table>
-            {#if RS.dives.length}<h4>Deep dives</h4><ul class="plain">{#each RS.dives as v (v.id)}<li><Icon name="book" /><span><a href="/research/deep-dive/{encodeURIComponent(v.id)}">Deep dive, {ddt(v.finished_at || v.started_at)}</a>{v.strength != null ? ` · evidence ${Math.round(v.strength)} of 100` : ''}{#if shownDive(v)}{' · '}<span class="faint">shown above</span>{/if}</span></li>{/each}</ul>{/if}
+            {#if RS.dives.length}<h4>Deep dives</h4><ul class="plain">{#each RS.dives as v (v.id)}<li><Icon name="book" /><span><a href="/research/deep-dive/{encodeURIComponent(v.id)}">Deep dive</a>{v.strength != null ? ` · evidence ${Math.round(v.strength)} of 100` : ''}{#if shownDive(v)}{' · '}<span class="faint">shown above</span>{/if}</span></li>{/each}</ul>{/if}
           </div></details>
         </section>
       {/if}
@@ -559,7 +559,7 @@
         </section>
       {:else if has.valuation}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
-          {@render head('valuation', 'Valuation', VAL.written_at ? `From the ${dd(VAL.written_at)} deep dive` : '')}
+          {@render head('valuation', 'Valuation', VAL.written_at ? 'From a deep dive' : '')}
           {#if noVal && VAL.line}<p class="story wide">{tidy(VAL.line)}</p>{:else if storyValue || line('valuation')}<p class="story wide">{storyValue || line('valuation')}</p>{/if}
           {#if hasVal}
           <div class="panel"><div class="valrow">

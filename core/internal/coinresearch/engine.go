@@ -989,6 +989,14 @@ func hundred(ps []float64) []int {
 	return out
 }
 
+// benchName writes the benchmark as every card does: "Bitcoin", never "BTC".
+func benchName(b string) string {
+	if b == "BTC" || b == "bitcoin" {
+		return "Bitcoin"
+	}
+	return b
+}
+
 // whole prints a rough move as a whole percent: "30%".
 func whole(v float64) string { return fmt.Sprintf("%d%%", int(math.Round(v))) }
 
@@ -999,6 +1007,7 @@ func moveLine(sym, bench string, days int, pctMove *float64) string {
 		return ""
 	}
 	v := *pctMove
+	bench = benchName(bench)
 	switch {
 	case math.Abs(v) < 2:
 		return fmt.Sprintf("%s ends level with %s %s.", sym, bench, over)
@@ -1300,11 +1309,11 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			rs.View.HorizonDays = &days
 			switch dir {
 			case "ahead":
-				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do better than %s.", days, sym, bench)
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do better than %s.", days, sym, benchName(bench))
 			case "behind":
-				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do worse than %s.", days, sym, bench)
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do worse than %s.", days, sym, benchName(bench))
 			case "level":
-				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do about as well as %s.", days, sym, bench)
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do about as well as %s.", days, sym, benchName(bench))
 			}
 		}
 		if inv := clean(r.Invalidation); inv != "" {

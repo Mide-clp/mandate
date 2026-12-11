@@ -24,12 +24,12 @@ export function wantsDive(sec: { state?: string; at?: string | null } | null | u
   return sec.state === 'ready' && !!sec.at && now - Date.parse(sec.at) > 3 * 864e5;
 }
 
-/** While research is fresh, the date of the next possible request: "Researched 6 Dec · Research again from 9 Dec".
+/** While research is fresh, the date of the next possible request: "Research again from 9 Dec".
  * Empty when a request is possible now, or while the research is in progress. */
 export function diveAgainWords(sec: { state?: string; at?: string | null } | null | undefined, now = Date.now()): string {
   if (!sec || sec.state !== 'ready' || !sec.at || wantsDive(sec, now)) return '';
   const day = (iso: string) => dd(iso).replace(' ', '\u00a0'); // a day never breaks across lines
-  return `Researched ${day(sec.at)} · Research again from ${day(new Date(Date.parse(sec.at) + 3 * 864e5).toISOString())}`;
+  return `Research again from ${day(new Date(Date.parse(sec.at) + 3 * 864e5).toISOString())}`;
 }
 
 export type DiveAnswer = { state: 'queued' | 'limit' | 'paused' | 'error' | string; line: string; left?: number | null; of?: number | null };

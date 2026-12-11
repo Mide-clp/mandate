@@ -1,7 +1,8 @@
 <!-- Research: the coins with research for the wallet in view, their deep dives, and the changes since your last visit.
      The top names the wallet, with Change for the wallet menu.
      Your own questions show only on your own wallet, signed in. Other visitors see only the shared research.
-     With no wallet in view: the two ways in, and the coins this browser opened with research from this week.
+     With no wallet in view: the two ways in, and the coins this browser opened with research from this week, dated by when you opened them.
+     A date on this page is always your own: when you opened, listed or asked. Never when the research was done.
      The page never shows a coin that the visitor did not bring. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
@@ -32,15 +33,28 @@
   let last = $state<string | null>(null);
 
   // With no wallet: the coins this browser opened with shared research from this week (GET /api/research/recent).
-  type Recent = { mint: string; symbol?: string | null; name?: string | null; researched_at: string };
+  // Each row carries only your own date: when this browser opened it, or (signed in) when your wallet listed it, asked about it or asked for its research.
+  type Recent = { mint: string; symbol?: string | null; name?: string | null; yours_at?: string | null; yours?: 'list' | 'asked' | 'dive' | null; opened_at?: string | null };
   let recent = $state<Recent[]>([]);
   $effect(() => {
     if (addr) return;
     // Only coins this browser opened. The page never lists a coin that the visitor did not bring, whatever the read sends.
-    const brought = new Set(openedCoins().map((c) => c.mint));
-    if (!brought.size) return void (recent = []);
-    api<{ coins?: Recent[] }>(`/api/research/recent?mints=${encodeURIComponent([...brought].join(','))}`).then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint && brought.has(c.mint)).slice(0, 8)), () => (recent = []));
+    const opened = new Map(openedCoins().map((c) => [c.mint, c.at]));
+    if (!opened.size) return void (recent = []);
+    const at = (c: Recent) => Date.parse(c.opened_at ?? '') || 0;
+    api<{ coins?: Recent[] }>(`/api/research/recent?mints=${encodeURIComponent([...opened.keys()].join(','))}`).then(
+      (x) => (recent = (x?.coins ?? []).filter((c) => c.mint && opened.has(c.mint)).map((c) => ({ ...c, opened_at: opened.get(c.mint) || null })).sort((a, b) => at(b) - at(a)).slice(0, 8)),
+      () => (recent = [])
+    );
   });
+  /** A day in your own words: "today", "yesterday" or "9 Dec". */
+  const dayWords = (iso: string) => {
+    const t = new Date(iso), now = new Date(), y = new Date(now.getTime() - 864e5);
+    return t.toDateString() === now.toDateString() ? 'today' : t.toDateString() === y.toDateString() ? 'yesterday' : dd(iso);
+  };
+  /** Your own step on a coin, with its day: "Opened today", "Added to your list 9 Dec". Empty when there is none. */
+  const yoursWords = (c: Recent) =>
+    c.opened_at ? `Opened ${dayWords(c.opened_at)}` : c.yours_at && c.yours ? `${{ list: 'Added to your list', asked: 'You asked about it', dive: 'You asked for research' }[c.yours]} ${dayWords(c.yours_at)}` : '';
   // Signed in on your own wallet: your other coins with research, such as a listed coin or a coin you asked about.
   // Also your questions on them.
   type Q = { key: string; sym: string; href: string; question: string; at: string; status: string };
@@ -158,8 +172,8 @@
   {#if !app.signedIn}<p class="act"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>{/if}
   {#if recent.length}
     <section class="sec" id="recent">
-      <header><h2 class="h2">Recently researched</h2><span class="by">Coins you opened whose research finished this week, newest first</span></header>
-      <div class="rows rr">{#each recent as c (c.mint)}<a href="/coin/{encodeURIComponent(c.mint)}"><span class="s">{c.symbol || short(c.mint)}</span><span class="n">{c.name && c.name !== c.symbol ? c.name : ''}</span><span class="d">Researched {dd(c.researched_at)}</span><Icon name="right" /></a>{/each}</div>
+      <header><h2 class="h2">Recently researched</h2><span class="by">Coins you opened that have new research, the last one you opened first</span></header>
+      <div class="rows rr">{#each recent as c (c.mint)}<a href="/coin/{encodeURIComponent(c.mint)}"><span class="s">{c.symbol || short(c.mint)}</span><span class="n">{c.name && c.name !== c.symbol ? c.name : ''}</span><span class="d">{yoursWords(c)}</span><Icon name="right" /></a>{/each}</div>
     </section>
   {/if}
   {@render five()}
@@ -205,7 +219,7 @@
           <a href={coinHref(c)}>
             <span class="s"><b>{symOf(c)}</b><small>{(h?.name || c.name || '') === symOf(c) ? '' : h?.name || c.name || ''}{h?.value_usd != null ? ` · ${mine ? 'you hold' : 'holds'} ${usd(h.value_usd)}` : ''}</small></span>
             {#if c.latest_report_id}
-              <span class="v">{rating ? `${rating} against ${benchWord(rep?.call?.benchmark)}` : `Researched on ${dd(c.latest_rated_at)}`}<small>{rep?.call?.horizon_days ? `Over ${rep.call.horizon_days} days · ` : ''}{rating ? `research from ${dd(c.latest_rated_at)}` : od ? 'A new deep dive is in progress' : 'Open the coin for what it found'}</small></span>
+              <span class="v">{rating ? `${rating} against ${benchWord(rep?.call?.benchmark)}` : 'Research is ready'}<small>{rating && rep?.call?.horizon_days ? `Over ${rep.call.horizon_days} days` : od ? 'A new deep dive is in progress' : 'Open the coin for what it found'}</small></span>
               <span class="e">{#if c.latest_score != null}<b>{Math.round(c.latest_score)}</b> of 100 <small>Evidence strength</small><span class="bar"><i style="width:{Math.max(0, Math.min(100, c.latest_score))}%"></i></span>{/if}</span>
             {:else if od && rowState(od) === 'running'}
               <span class="v">Research is in progress<small>Started {ddt(od.started_at)}</small></span><span class="e"><small>The report appears on the coin's page</small></span>
@@ -221,7 +235,7 @@
         {#each ownExtra as c (c.mint)}
           <a href="/coin/{encodeURIComponent(c.mint)}">
             <span class="s"><b>{c.symbol || short(c.mint)}</b><small>{c.name && c.name !== c.symbol ? c.name : ''}</small></span>
-            <span class="v">Researched on {dd(c.researched_at)}<small>Open the coin for what it found</small></span><span class="e"></span><span class="k"></span>
+            <span class="v">Research is ready<small>{yoursWords(c) || 'Open the coin for what it found'}</small></span><span class="e"></span><span class="k"></span>
             <span class="arrow"><Icon name="right" /></span>
           </a>
         {/each}

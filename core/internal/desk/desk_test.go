@@ -144,10 +144,10 @@ func TestEarlierNote(t *testing.T) {
 	if len(c.Changed) != 1 || c.Changed[0].Head != "A condition broke." {
 		t.Fatalf("changed %+v", c.Changed)
 	}
-	if len(c.Versions) != 2 || c.Versions[0].Result == nil || c.Versions[0].Result.Words != "AAA ended the week 6.4 points ahead of SOL" {
+	if len(c.Versions) != 2 || c.Versions[0].Result == nil || c.Versions[0].Result.Words != "AAA ended the week 6.4% ahead of SOL" {
 		t.Fatalf("versions %+v", c.Versions)
 	}
-	want := []string{"The call is the same: ahead of SOL.", "How sure: 58 before, 49 now.", "Conditions: 1 kept and 1 added."}
+	want := []string{"The call is the same: ends the week more than 5% ahead of SOL's move.", "How sure: 58 before, 49 now.", "Conditions: 1 kept and 1 added."}
 	if strings.Join(c.Versions[1].WhatChanged, "|") != strings.Join(want, "|") {
 		t.Fatalf("what changed %q", c.Versions[1].WhatChanged)
 	}

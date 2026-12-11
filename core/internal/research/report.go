@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/mide-clp/mandate/internal/notes"
 )
 
 // Report is what the coin page shows of the engine's research on a coin.
@@ -399,22 +401,19 @@ func hundred(shares []float64) []int {
 	return out
 }
 
-// moveWords says a case's move against the benchmark in points: "JUP ends
-// about 40 points behind BTC in 90 days".
+// moveWords says a case's move against the benchmark, the gap between the
+// two changes written as %: "JUP ends about 40% behind Bitcoin in 90 days".
 func moveWords(sym string, pct float64, bench string, days *int) string {
 	r := int(math.Round(math.Abs(pct)))
+	bench = notes.BenchName(bench)
 	var s string
 	switch {
 	case r == 0:
 		s = fmt.Sprintf("%s ends level with %s", sym, bench)
-	case r == 1 && pct > 0:
-		s = fmt.Sprintf("%s ends about 1 point ahead of %s", sym, bench)
-	case r == 1:
-		s = fmt.Sprintf("%s ends about 1 point behind %s", sym, bench)
 	case pct > 0:
-		s = fmt.Sprintf("%s ends about %d points ahead of %s", sym, r, bench)
+		s = fmt.Sprintf("%s ends about %d%% ahead of %s", sym, r, bench)
 	default:
-		s = fmt.Sprintf("%s ends about %d points behind %s", sym, r, bench)
+		s = fmt.Sprintf("%s ends about %d%% behind %s", sym, r, bench)
 	}
 	if days != nil && *days > 0 {
 		if *days == 1 {

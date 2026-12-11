@@ -280,7 +280,7 @@ func TestGradePass(t *testing.T) {
 		t.Fatalf("newest first: %+v", out.Notes[0])
 	}
 	for _, x := range out.Notes {
-		if x.Coin.Symbol == "AAA" && (x.Result == nil || x.Result.Words != "8.0 points ahead of SOL" || x.Result.Token.StartUSD != 0.99 || !strings.Contains(x.Result.SourceWords, "hourly market prices")) {
+		if x.Coin.Symbol == "AAA" && (x.Result == nil || x.Result.Words != "8.0% ahead of SOL" || x.Result.Token.StartUSD != 0.99 || !strings.Contains(x.Result.SourceWords, "hourly market prices")) {
 			t.Fatalf("AAA row %+v %+v", x, x.Result)
 		}
 		if x.Coin.Symbol == "CCC" && x.Waiting == "" {

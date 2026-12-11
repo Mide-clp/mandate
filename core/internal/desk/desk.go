@@ -83,7 +83,7 @@ type Result struct {
 	Right  bool      `json:"right"`
 	Came   string    `json:"came"`
 	Points float64   `json:"points"`
-	Words  string    `json:"words"` // "JUP ended the week 6.4 points ahead of SOL"
+	Words  string    `json:"words"` // "JUP ended the week 6.4% ahead of SOL"
 	At     time.Time `json:"at"`
 }
 
