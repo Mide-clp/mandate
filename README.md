@@ -2,6 +2,8 @@
 
 Mandate writes a note on each coin you bring, says what would prove it wrong, and checks that every day. It does this for your Solana wallet or your team's Squads.
 
+**Live:** https://mandate.35.238.233.75.sslip.io
+
 ## Run it
 
 1. Copy the settings file:
