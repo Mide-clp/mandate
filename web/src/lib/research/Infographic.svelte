@@ -338,6 +338,7 @@
         {#if viewWord}<p class="big" style="font-size:23px">{viewWord} {benchWord(RS.view.benchmark)}</p>{/if}
         <div class="mini3">{#each ['ahead', 'level', 'behind'] as const as o (o)}<div class={TONE[o]}><span>{WAY[o]}</span><i style="width:{chances[o]}%"></i><b>{chances[o]}%</b></div>{/each}</div>
         {#if RS.view.confidence != null}<p class="sub">How sure{days ? `, over ${days} days` : ''}: {RS.view.confidence}%.</p>{/if}
+        {#if d.researched_again?.line}<p class="sub">{d.researched_again.line}</p>{/if}
         <a class="go" href="#view">See the three cases</a>
       </div>
     {:else if pend('research')}

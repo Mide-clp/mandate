@@ -132,6 +132,8 @@ export type Desk = {
   /** The parts that code adds up to make "how sure". */
   sure_parts?: { label: string; points: number; max: number }[];
   dive?: { id: number | string; at: string; sources: number; claims: number; kept: number } | null;
+  /** Set when the coin was researched again because a condition of its note broke: when, and what came of it. */
+  researched_again?: { at: string; line: string } | null;
   /** The research engine's ids for this coin. The full research opens at /research/assets/{subject_id}. */
   research?: { subject_id: string; bundle_id?: string | null } | null;
   asks?: Ask[];
