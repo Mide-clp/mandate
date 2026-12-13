@@ -168,6 +168,27 @@ func notesCallsLeft(pool *pgxpool.Pool) func(context.Context) int {
 // day's batch (09:00) and the daily collection (10:00).
 func dailyHour() int { return envInt("DAILY_HOUR", 11) }
 
+// sendBreaks tells the research engine which note conditions went from
+// holding to broken and are broken still, after the day's check. The engine
+// researches such a coin again inside its own limits; a coin it has never
+// researched is left alone. Sending the same set again changes nothing.
+func sendBreaks(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service) {
+	rs := useResearch(pool)
+	if rs == nil || !keys.Has(keys.Research) {
+		return
+	}
+	bctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	breaks, err := svc.DB.Breaks(bctx)
+	if err != nil {
+		log.Printf("notes: broken conditions: %s", clients.RedactText(err.Error()))
+		return
+	}
+	if _, err := rs.SendBreaks(bctx, breaks); err != nil {
+		log.Printf("notes: broken conditions: %s", clients.RedactText(err.Error()))
+	}
+}
+
 // notesLoops starts the daily check, the owners' notes, the retries and the grading.
 func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) {
 	loops.Go(ctx, "daily", func(ctx context.Context) {
@@ -193,6 +214,7 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc
 					}
 					return nil
 				})
+				sendBreaks(ctx, pool, svc)
 			}
 			select {
 			case <-ctx.Done():

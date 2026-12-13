@@ -37,6 +37,9 @@ type Report struct {
 	Dive *Dive
 	// Asks are the questions asked about the coin, newest first.
 	Asks []Ask
+	// Again is set when the coin was researched again because a condition
+	// of its note broke: when, and what came of it.
+	Again *Again
 }
 
 // IDs are a coin's ids in the engine, for the links to its full research.
@@ -258,6 +261,9 @@ func (s *Seam) read(ctx context.Context, mint, sym string) (Report, bool, error)
 		if err := s.readReport(ctx, p.LastReportID, sym, &out); err != nil {
 			return out, false, err
 		}
+	}
+	if p.LastReportID != "" {
+		out.Again = s.again(ctx, subject, sym)
 	}
 	var asks askList
 	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/subjects/"+subject+"/asks", nil, &asks, http.StatusOK); err == nil {

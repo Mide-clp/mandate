@@ -18,11 +18,14 @@ import (
 )
 
 // The re-research trigger. A watched coin that was researched before is
-// researched again only when one of its active thesis's conditions was
-// breached (a thesis_event of kind breach) after its last research:
-// thesis_breach. It never starts a coin's first research (that starts only
-// when a signed-in Mandate user presses Research it now), and a change in
-// the facts alone starts nothing.
+// researched again only when a condition broke after its last research:
+// one of its active thesis's conditions (a thesis_event of kind breach:
+// thesis_breach), or one of its daily note's, which Mandate checks and
+// reports here when it goes from holding to broken (note_breaks:
+// note_condition_broken; a coin with no report yet is left alone). It never
+// starts a coin's first research (that starts only when a signed-in Mandate
+// user presses Research it now), and a change in the facts alone starts
+// nothing.
 //
 // And only within limits, all read live from Settings: rerearch_enabled
 // (off by default, as 0013 ships it), at most rerearch_daily_cap new cases
@@ -64,11 +67,15 @@ func Rerearch(ctx context.Context, pool *pgxpool.Pool) {
 	}
 }
 
+// NoteConditionBroken is the reason of a case queued because a condition of
+// the coin's daily note broke.
+const NoteConditionBroken = "note_condition_broken"
+
 // RerearchDue is one coin the trigger would research again.
 type RerearchDue struct {
 	SubjectID string
 	Name      string
-	Reason    string // thesis_breach
+	Reason    string // thesis_breach or note_condition_broken
 	At        time.Time
 	Detail    map[string]any
 }
@@ -92,6 +99,12 @@ var rerearchDue = `with watched as (
 		       jsonb_build_object('thesis_id', t.id::text, 'predicate_id', e.predicate_id, 'detail', e.detail) as detail
 		from thesis t join thesis_event e on e.thesis_id = t.id
 		where t.status = 'active' and e.kind = 'breach'
+		union all
+		select b.subject_id, '` + NoteConditionBroken + `', b.broke_at,
+		       jsonb_build_object('condition_id', b.condition_id, 'sentence', b.sentence, 'limit', b.limit_text,
+		                          'reading', b.reading, 'broke_at', b.broke_at)
+		from note_breaks b
+		where b.cleared_at is null and exists (select 1 from reports r where r.subject_id = b.subject_id)
 	), firsts as (
 		select distinct on (g.subject_id) g.subject_id, g.reason, g.at, g.detail
 		from triggers g join last l on l.id = g.subject_id

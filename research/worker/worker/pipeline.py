@@ -425,8 +425,11 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
     # the CoinMarketCap card, as the workflow path has had it (stages.py)
     card = crypto_card(conn, market, subject, subject_id)
     # why this deep dive runs now and how the last call played out (code)
-    from . import research_context
+    from . import anchor as anchoring, research_context
     why = research_context.block(conn, job, subject_id)
+    # a re-research is held to the research before it (worker.anchor)
+    anchor = anchoring.load(conn, job, subject_id)
+    why = "\n".join(x for x in (why, anchoring.lines(anchor)) if x)
     # the history card, for a validated asset only (worker.history; rule:
     # discoveries stay light), computed in code
     from . import history
@@ -542,7 +545,8 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
     await synthesize(conn, bundle_id, job["id"], clean, subject_id, role_outputs, contrarian_out, all_claims, haircut, registry, policy,
                      share_left, skipped=skipped, synthesis_name=synthesis_name, extra=tech_text,
                      context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates,
-                              "value_bases": value_bases_for(conn, subject_id)})
+                              "value_bases": value_bases_for(conn, subject_id)},
+                     anchor=anchor)
 
 
 def value_bases_for(conn, subject_id: str | None) -> dict[str, Any] | None:
@@ -586,11 +590,17 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
                      role_outputs: dict[str, Any], contrarian_out: dict[str, Any] | None,
                      all_claims: dict[str, dict[str, Any]], haircut: float, registry, policy, share_left: float,
                      skipped: dict[str, str] | None = None, synthesis_name: str = "synthesis", extra: str = "",
-                     context: dict[str, Any] | None = None) -> None:
+                     context: dict[str, Any] | None = None, anchor: dict[str, Any] | None = None) -> None:
     """Synthesis: single shot, no network, bundle claims only. One retry that
     feeds the validation errors back to the model. A stock's runs the equity
-    Synthesis (synthesis_equity) and validates against EquityReport."""
+    Synthesis (synthesis_equity) and validates against EquityReport.
+
+    anchor (worker.anchor.load) is set for a re-research: the report is then
+    held to the one before it. A changed call or value that names no fact
+    newer than the earlier research is refused: no report is written, the
+    earlier one stands, and the deep dive ends done with that recorded."""
     sspec = registry[synthesis_name]
+    from . import anchor as anchoring
     from .schemas import SCHEMAS
     model = SCHEMAS.get(sspec.output_schema, Report)
     stock = sspec.market == "equity"
@@ -623,8 +633,10 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
                           "be wrong, not financial advice.'" if stock else ""),
         **({"technicals": extra} if extra else {}),
         **{k: v for k, v in (context or {}).items() if v},
+        **anchoring.brief(anchor),
     }, default=str)
     report: dict[str, Any] | None = None
+    verdict: dict[str, Any] | None = None
     error: str | None = None
     schema = json_schema(sspec.output_schema)
     srows: list[LedgerRow] = []
@@ -678,6 +690,11 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
         if (context or {}).get("value_bases"):
             # what the targets had to rest on, kept with them (engine scoring, the coin page)
             report["value_bases"] = context["value_bases"]
+        if anchor:
+            verdict = anchoring.judge(anchor, report, all_claims)
+            report["anchor_check"] = {k: verdict[k] for k in ("outcome", "why", "previous_report_id", "previous_date")}
+        else:
+            report.pop("changes_since_last", None)
     db.finish_run(conn, srun, None, "done" if report else "failed", srows, len(srows) or 1, report, error)
     if report is None and error and error.startswith("OneShot") and outage_class(error):
         db.cool_provider(conn, choice.provider, error)
@@ -687,7 +704,16 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
         db.finish_bundle(conn, bundle_id, "failed", error, failed_at="synthesis")
         conn.execute("update jobs set status = 'failed', finished_at = now(), error = %s where id = %s", (error[:500] if error else None, job_id))
         return
+    if verdict and verdict["outcome"] == anchoring.REFUSED:
+        # the earlier report stands: this one is kept on its run only
+        anchoring.record(conn, anchor, verdict, None)
+        print(f"bundle {bundle_id}: researched again, nothing changed: {verdict['why']}", flush=True)
+        db.finish_bundle(conn, bundle_id, "done", None)
+        conn.execute("update jobs set status = 'done', finished_at = now(), run_id = %s where id = %s", (srun, job_id))
+        return
     report_id = db.insert_report(conn, subject_id, srun, report, bundle_id=bundle_id)
+    if verdict:
+        anchoring.record(conn, anchor, verdict, report_id)
     if subject_id:
         db.mark_researched(conn, subject_id)
         queue_thesis_after_research(conn, subject_id, report_id)
@@ -731,16 +757,18 @@ async def resynthesize(conn, job: dict[str, Any]) -> None:
     registry = load_registry()
     policy, kw = live.resolution(conn)
     share_left = kw["share_left"]
-    from . import research_context
+    from . import anchor as anchoring, research_context
     first = conn.execute("select * from jobs where id = %s", (b["job_id"],)).fetchone() if b["job_id"] else None
     why = research_context.block(conn, dict(first), b["subject_id"]) if first else ""
+    anchor = anchoring.load(conn, dict(first), b["subject_id"]) if first else None
     from . import history
     hist = history.safe_build(conn, b["subject_id"], before=(first or {}).get("created_at"))
     ana_text, base_rates = history.analogue_block(conn, b["subject_id"]) if hist.reason else ("", {})
     await synthesize(conn, bundle_id, job["id"], clean, b["subject_id"], role_outputs, contrarian_out, all_claims, haircut,
                      registry, policy, share_left, skipped=skipped, synthesis_name=synthesis_name, extra=tech.get("text") or "",
                      context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates,
-                              "value_bases": value_bases_for(conn, b["subject_id"])})
+                              "value_bases": value_bases_for(conn, b["subject_id"])},
+                     anchor=anchor)
     if b["job_id"] and b["job_id"] != str(job["id"]):
         conn.execute("""update jobs j set status = 'done', finished_at = now(), run_id = r.run_id, error = null
                         from (select run_id from reports where bundle_id = %s order by created_at desc limit 1) r

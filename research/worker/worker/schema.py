@@ -89,6 +89,18 @@ class Scenario(BaseModel):
                                                       "fees of 295M USD, the peers' lower quartile, over 1.4B coins out'")
 
 
+class Change(BaseModel):
+    """One conclusion a re-research changed against the research before it,
+    with the new facts it rests on (worker.anchor checks them)."""
+    what: Literal["call", "fair_value", "conditions"] = Field(description="call: the direction; fair_value: the base-case price "
+                                                                          "target; conditions: the invalidation")
+    was: str = Field(default="", description="The earlier conclusion, from previous_research")
+    now: str = Field(default="", description="The new conclusion")
+    new_fact_claim_ids: list[str] = Field(default_factory=list, description="The bundle claim ids of the facts dated after "
+                                                                            "previous_research.date that the change rests on")
+    why: str = Field(default="", description="One plain sentence: what the new fact shows and why it changes the conclusion")
+
+
 class Report(BaseModel):
     subject: str
     summary: str
@@ -109,6 +121,9 @@ class Report(BaseModel):
     risks: list[str] = Field(default_factory=list)
     unknowns: list[str] = Field(default_factory=list)
     blocked_fetches: list[str] = Field(default_factory=list, description="URLs the run wanted but could not reach")
+    changes_since_last: list[Change] = Field(default_factory=list, description="Only when previous_research is given: each earlier "
+                                             "conclusion this report changes, with the new facts it rests on. Empty otherwise, "
+                                             "and empty when the earlier conclusions stand")
 
 
 # --- Stocks ------------------------------

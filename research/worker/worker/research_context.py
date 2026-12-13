@@ -72,6 +72,12 @@ def _rerearch_detail(conn, job_id: str, reason: str) -> str:
             read = f" (last reading {pred['last_value']})" if pred.get("last_value") else ""
             return f"a {pred['severity']} condition of its active thesis was breached: \"{pred['claim']}\"{read}."
         return "a condition of its active thesis was breached."
+    if (row["reason"] or reason) == "note_condition_broken":
+        if detail.get("sentence"):
+            limit = f" (limit {detail['limit']})" if detail.get("limit") else ""
+            read = f"; the number read was {detail['reading']}" if detail.get("reading") else ""
+            return f"a condition of its daily note broke: \"{detail['sentence']}\"{limit}{read}."
+        return "a condition of its daily note broke."
     if (row["reason"] or reason) == "facts_changed":
         diff = detail.get("diff")
         if isinstance(diff, dict) and diff:
@@ -113,9 +119,11 @@ def why_line(conn, job: dict[str, Any]) -> str:
     return f"Why this deep dive runs now: {words}" + (f"; {detail}" if detail else ".")
 
 
-def last_report_line(conn, subject_id: str | None, before_job_created: Any = None) -> str:
+def last_report_line(conn, subject_id: str | None, before_job_created: Any = None, anchored: bool = False) -> str:
     """The newest earlier report on this asset and how its call played out,
-    or "" when this is the first."""
+    or "" when this is the first. anchored: the dive is a re-research, whose
+    earlier conclusions stand unless new evidence changes them
+    (worker.anchor), so it is not told to leave the old call behind."""
     if not subject_id:
         return ""
     row = conn.execute(
@@ -141,6 +149,8 @@ def last_report_line(conn, subject_id: str | None, before_job_created: Any = Non
         line += " Since then: " + "; ".join(bits) + "."
     else:
         line += " No horizon of that call has been graded yet."
+    if anchored:
+        return line + " Say what changed since then, from new evidence; where nothing new changes it, the old call stands."
     return line + " Say what changed since then, from new evidence; do not restate the old call."
 
 
@@ -150,7 +160,8 @@ def block(conn, job: dict[str, Any], subject_id: str | None) -> str:
     if conn is None:
         return ""
     try:
-        lines = [x for x in (why_line(conn, job), last_report_line(conn, subject_id, job.get("created_at"))) if x]
+        anchored = (_subject_of(job).get("trigger") or "") == "rerearch"
+        lines = [x for x in (why_line(conn, job), last_report_line(conn, subject_id, job.get("created_at"), anchored)) if x]
     except Exception:
         return ""
     return "\n".join(lines)

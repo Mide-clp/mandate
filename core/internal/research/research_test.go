@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/mide-clp/mandate/internal/notes"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -67,7 +68,9 @@ type engine struct {
 	gone      bool   // every item read is 404
 	oldItem   bool   // the item was on the list before
 	asked     []string
-	askCode   int // POST /api/subjects/{id}/asks answers this (0: 201)
+	askCode   int      // POST /api/subjects/{id}/asks answers this (0: 201)
+	again     string   // GET /api/rerearch ("" answers 404)
+	breaks    []string // each PUT /api/note-breaks body
 }
 
 func newEngine() *engine {
@@ -177,6 +180,22 @@ func (e *engine) handler() http.Handler {
 		e.asked = append(e.asked, r.PathValue("id")+" "+in.Question)
 		w.WriteHeader(http.StatusCreated)
 		_, _ = w.Write([]byte(`{"ask":{"id":"a1"},"job_id":"j1","line":"queued"}`))
+	}))
+	mux.HandleFunc("GET /api/rerearch", func(w http.ResponseWriter, r *http.Request) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		if e.again == "" || r.URL.Query().Get("subject_id") == "" {
+			http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(e.again))
+	})
+	mux.HandleFunc("PUT /api/note-breaks", auth(func(w http.ResponseWriter, r *http.Request) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		b, _ := io.ReadAll(r.Body)
+		e.breaks = append(e.breaks, string(b))
+		_, _ = w.Write([]byte(`{"broken":0,"new":0}`))
 	}))
 	return mux
 }

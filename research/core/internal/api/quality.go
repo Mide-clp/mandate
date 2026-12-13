@@ -1,10 +1,14 @@
 package api
 
 import (
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
 	"github.com/mide-clp/mandate/research/core/internal/feeds"
+	"github.com/mide-clp/mandate/research/core/internal/scheduler"
 )
 
 // valueCols are a report's value axis columns, for a report row with
@@ -49,6 +53,7 @@ func valueFromRow(row map[string]any) *valueAxis {
 func (s *Server) qualityRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/feeds/daily", s.feedsDaily)
 	mux.HandleFunc("GET /api/rerearch", s.rerearchLog)
+	mux.HandleFunc("PUT /api/note-breaks", s.putNoteBreaks)
 }
 
 // feedsDaily serves found, gated and passed per feed per UTC day for the
@@ -69,10 +74,35 @@ func (s *Server) feedsDaily(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows})
 }
 
-// rerearchLog serves the re-research trigger's last 100 runs with why.
+// rerearchLog serves the re-research trigger's last 100 runs with why and
+// how each ended; ?subject_id= gives one coin's.
 func (s *Server) rerearchLog(w http.ResponseWriter, r *http.Request) {
 	s.rows(w, r, `select l.id, l.subject_id::text, coalesce(s.name, s.identifier) as subject, l.job_id::text, l.reason, l.detail, l.created_at,
-		j.status as job_status
+		j.status as job_status, l.outcome, l.outcome_detail, l.finished_at
 		from rerearch_log l join subjects s on s.id = l.subject_id left join jobs j on j.id = l.job_id
-		order by l.created_at desc limit 100`)
+		where $1::text = '' or l.subject_id::text = $1::text
+		order by l.created_at desc limit 100`, r.URL.Query().Get("subject_id"))
+}
+
+// putNoteBreaks takes the conditions of coins' daily notes that Mandate
+// reads as broken now (scheduler.SetNoteBreaks): the whole set each time.
+// It starts no research itself.
+func (s *Server) putNoteBreaks(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Broken []scheduler.NoteBreak `json:"broken"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil || in.Broken == nil {
+		writeErr(w, http.StatusBadRequest, "broken is required: the list of broken conditions, empty when none is")
+		return
+	}
+	added, err := scheduler.SetNoteBreaks(r.Context(), s.pool, in.Broken)
+	if errors.Is(err, scheduler.ErrNoteBreak) {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		writeDBErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"broken": len(in.Broken), "new": added})
 }

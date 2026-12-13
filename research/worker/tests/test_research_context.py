@@ -71,7 +71,10 @@ class DatabaseTests(unittest.TestCase):
         self.assertIn('fatal condition of its active thesis was breached: "30 day fees stay above the floor" (last reading 1.2M)', text)
         self.assertIn("called it neutral, confidence 0.25, value word neutral", text)
         self.assertIn("7 days -9.4% against BTC (right)", text)
-        self.assertIn("do not restate the old call", text)
+        # a re-research keeps the earlier call unless new evidence changes it (worker.anchor)
+        self.assertIn("where nothing new changes it, the old call stands", text)
+        again = block(self.conn, self._job({"name": "[Coin A]", "trigger": "watchlist"}), self.sid)
+        self.assertIn("do not restate the old call", again)
 
     def test_a_review_escalation_carries_its_detail(self):
         from worker.research_context import block
