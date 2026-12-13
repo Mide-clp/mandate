@@ -4,6 +4,8 @@ Mandate writes a note on each coin you bring, says what would prove it wrong, an
 
 **Live:** https://mandate.35.238.233.75.sslip.io
 
+**Video:** https://www.loom.com/share/209ae3bb3606451999ac20f8ff94a3cc
+
 ## Run it
 
 1. Copy the settings file:
