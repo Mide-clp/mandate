@@ -147,28 +147,52 @@ func titleKey(title string) string {
 	return strings.Join(strings.Fields(t), " ")
 }
 
-// names says whether text names the coin: its name, or its ticker as a
-// word in capitals (a ticker of one or two letters is not looked for).
 // noise matches pages that name a coin and tell nothing about it: price
-// converters, price forecasts, how-to-buy guides and live price pages.
-var noPage = regexp.MustCompile(`(?i)^\s*convert\s+\d|\bprice prediction\b|\bprice forecast\b|\bhow to buy\b|\bwhere to buy\b|\blive price\b|\bprice today\b|\bprice chart\b|\bto (usd|eur|gbp|inr|pln|huf|try|brl|php|idr|ngn|jpy|krw|aud|cad)\b.*\b(convert|calculator|exchange rate)\b|\b(converter|calculator)\b|\bcoin price\s*\|`)
+// converters ("1 NBT to SOL - … Live Exchange Rate"), price pages ("AI XOVIA
+// (AIX) - $0.1355"), price forecasts, how-to-buy guides, trading pairs,
+// seasonality charts and referral codes.
+var noPage = regexp.MustCompile(`(?i)^\s*convert\s+\d|\bprice prediction\b|\bprice forecast\b|\bhow to buy\b|\bwhere to buy\b|\blive price\b|\bprice today\b|\bprice\s*\([^)]*\)\s*today\b|\bprice chart\b|\bto (usd|eur|gbp|inr|pln|huf|try|brl|php|idr|ngn|jpy|krw|aud|cad)\b.*\b(convert|calculator|exchange rate)\b|\b(converter|calculator)\b|\bcoin price\s*\||\blive exchange rate\b|^\s*[\d.,]+\s+\S+\s+to\s+\S+\s+-\s|\(\$?[A-Za-z0-9]+\)\s*-\s*\$\s*[\d.,]+\s*$|^\s*trade\s+\S+/\S+|\bseasonal(ity| returns)\b|\breferral code\b|\bquotes? (&|and) news\b|\bpara (usd|eur)\b`)
 
-// Noise reports whether a headline is such a page.
-func Noise(title string) bool { return noPage.MatchString(title) }
+// Noise reports whether a headline is such a page, with or without its
+// " - Publisher" ending.
+func Noise(title string) bool {
+	return noPage.MatchString(title) || noPage.MatchString(suffix.ReplaceAllString(strings.TrimSpace(title), ""))
+}
 
+// names says whether text names the coin: its name, or its ticker as a
+// word in capitals (a ticker of one or two letters is not looked for). A
+// name that is only the ticker in other letters ("Cloud" for CLOUD, "Cash"
+// for CASH, "Bonk" for BONK) may be an everyday word, so it counts only
+// where the headline uses it as a coin (asCoin).
 func names(c Coin, text string) bool {
 	if Noise(text) {
 		return false
 	}
+	sym := strings.TrimSpace(c.Symbol)
 	if n := strings.TrimSpace(c.Name); len(n) >= 3 {
-		if regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(n) + `\b`).MatchString(text) {
+		if strings.EqualFold(n, sym) {
+			if asCoin(n, sym, text) {
+				return true
+			}
+		} else if regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(n) + `\b`).MatchString(text) {
 			return true
 		}
 	}
-	if s := strings.ToUpper(strings.TrimSpace(c.Symbol)); len(s) >= 3 {
+	if s := strings.ToUpper(sym); len(s) >= 3 {
 		return regexp.MustCompile(`(^|[^A-Za-z0-9])\$?` + regexp.QuoteMeta(s) + `($|[^A-Za-z0-9])`).MatchString(text)
 	}
 	return false
+}
+
+// asCoin says whether a headline uses the word n as a coin: it opens with
+// it and a price move ("Bonk falls as…"), or puts a coin word or the
+// ticker right after it ("Grass token", "Cloud (CLOUD)"). "Tornado Cash",
+// "Google Cloud" and "iron ore prices" do not.
+func asCoin(n, sym, text string) bool {
+	q := regexp.QuoteMeta(n)
+	return regexp.MustCompile(`(?i)^\W*`+q+`\s+(falls|fell|rises|rose|surges|jumps|drops|slips|climbs|rallies|tumbles|plunges|soars|sinks|slides|spikes|rebounds|extends|hits|reaches|gains)\b`).MatchString(text) ||
+		regexp.MustCompile(`(?i)\b`+q+`\s+(token|coin|holders|whales|airdrop|memecoin|meme coin|ecosystem|protocol|dao|foundation|treasury|stakers|staking|listing)s?\b`).MatchString(text) ||
+		regexp.MustCompile(`(?i)\b`+q+`\s*\(\$?`+regexp.QuoteMeta(sym)+`\)`).MatchString(text)
 }
 
 func (r *Reader) get(ctx context.Context, u string) ([]byte, error) {
@@ -197,14 +221,18 @@ func (r *Reader) get(ctx context.Context, u string) ([]byte, error) {
 }
 
 // Due lists the coins whose news is older than Every or never read: coins
-// a user brought (held, on a list, or entered for research).
+// a user brought (held, on a list, or entered for research). A coin's
+// listed name from its research ("Pump.fun") is used before the name its
+// token gives itself ("Pump").
 func (r *Reader) Due(ctx context.Context) ([]Coin, error) {
 	rows, err := r.Pool.Query(ctx, `with c as (
 			select mint, symbol, coalesce(name, '') as name, 1 as o from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
 			union all select mint, symbol, name, 2 from mandate.user_list
 			union all select r.mint, coalesce(c.symbol, ''), coalesce(c.name, ''), 3 from mandate.research_subject r
 				left join mandate.coin_research c on c.mint = r.mint),
-		one as (select distinct on (mint) mint, symbol, name from c where mint <> '' and symbol <> '' order by mint, o, name desc)
+		one as (select distinct on (c.mint) c.mint, c.symbol, coalesce(nullif(cr.name, ''), c.name) as name from c
+			left join mandate.coin_research cr on cr.mint = c.mint
+			where c.mint <> '' and c.symbol <> '' order by c.mint, c.o, c.name desc)
 		select one.mint, one.symbol, one.name from one left join mandate.coin_news_read n on n.mint = one.mint
 		where n.read_at is null or n.read_at < $1 order by n.read_at nulls first, one.mint limit $2`, r.now().Add(-Every), PerPass)
 	if err != nil {
@@ -285,6 +313,9 @@ func (r *Reader) Run(ctx context.Context) (coins, stored int, err error) {
 			found++
 			stored += int(tag.RowsAffected())
 		}
+		if err := r.prune(ctx, c); err != nil {
+			return coins, stored, err
+		}
 		if _, err := r.Pool.Exec(ctx, `insert into mandate.coin_news_read (mint, read_at, found, error) values ($1,$2,$3,$4)
 			on conflict (mint) do update set read_at = excluded.read_at, found = excluded.found, error = excluded.error`, c.Mint, r.now(), found, problem); err != nil {
 			return coins, stored, err
@@ -293,6 +324,34 @@ func (r *Reader) Run(ctx context.Context) (coins, stored int, err error) {
 	}
 	_, err = r.Pool.Exec(ctx, `delete from mandate.coin_news where coalesce(published_at, read_at) < $1`, cut)
 	return coins, stored, err
+}
+
+// prune drops the coin's stored headlines that today's rules would not
+// keep: a page that tells nothing, or a search headline that does not name
+// the coin. A site feed's item may name the coin only in its summary, which
+// is not stored, so it is dropped only as such a page.
+func (r *Reader) prune(ctx context.Context, c Coin) error {
+	rows, err := r.Pool.Query(ctx, `select title_key, title, source from mandate.coin_news where mint = $1`, c.Mint)
+	if err != nil {
+		return err
+	}
+	var drop []string
+	for rows.Next() {
+		var key, title, source string
+		if err := rows.Scan(&key, &title, &source); err != nil {
+			rows.Close()
+			return err
+		}
+		if Noise(title) || (source == "search" && !names(c, title)) {
+			drop = append(drop, key)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(drop) == 0 {
+		return err
+	}
+	_, err = r.Pool.Exec(ctx, `delete from mandate.coin_news where mint = $1 and title_key = any($2)`, c.Mint, drop)
+	return err
 }
 
 func first(a ...string) string {
