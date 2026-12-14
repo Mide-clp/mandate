@@ -260,11 +260,16 @@ services:
       MANDATE_AI_JOBS_PER_DAY: ${MANDATE_AI_JOBS_PER_DAY:-400}
       DATABASE_WAIT: ${DATABASE_WAIT:-}
       DATA_DIR: /data
+      # The daily check tells the research engine which note conditions broke,
+      # so it can research those coins again. Empty address: off.
+      MANDATE_RESEARCH_URL: ${MANDATE_RESEARCH_URL:-}
+      MANDATE_RESEARCH_TOKEN_FILE: /run/keys/research_core_token
     volumes:
       - ${DATA_DIR:-./data}/app:/data
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/coingecko_api_key", target: /run/keys/coingecko_api_key, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/solana_rpc_url", target: /run/keys/solana_rpc_url, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/research_core_token", target: /run/keys/research_core_token, read_only: true, bind: {create_host_path: false}}
     # On the compose network only: its worker reaches it at analyst:8803.
 
   analyst-worker:
