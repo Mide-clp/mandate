@@ -79,6 +79,8 @@
     const s = x.conditions;
     return [...Array(s.broken).fill('broken'), ...Array(s.close).fill('out'), ...Array(s.unknown).fill('unknown'), ...Array(Math.max(0, s.within)).fill('holds')];
   };
+  /** A call whose 7 days have passed and whose result is not in yet. */
+  const weekOver = (x: RecordRow) => !x.after_7_days && Date.parse(x.written_at) + 7 * 86400000 <= Date.now();
   const bench = (x: RecordRow) => (x.call?.benchmark === 'BTC' ? 'Bitcoin' : x.call?.benchmark || 'SOL');
 
   // Each checked call is a dot: the coin's end against its benchmark, and if the call was right.
@@ -154,7 +156,7 @@
                 <td>{dd(x.written_at)}, {hhmm(x.written_at)}</td>
                 <td>{x.call?.said_words ?? ''}{#if x.call}<small>{x.call.confidence} of 100 sure</small>{/if}</td>
                 <td><span class="cells">{#each cs as c, i (i)}<Cell st={c} />{/each}</span>{#if x.conditions.broken}<small>{x.conditions.broken} broken{x.conditions.last_broke_at ? ', ' + dd(x.conditions.last_broke_at) : ''}</small>{/if}</td>
-                <td>{#if x.after_7_days}<Mark st={x.after_7_days.right ? 'holds' : 'broken'} word={x.after_7_days.right ? 'Right' : 'Wrong'} /><small>ended {vs(x.after_7_days.gap_points, bench(x))}</small>{:else}<span class="muted">Checked on {dd(x.checked_on)}</span>{#if x.since}<small>so far {vs(x.since.points, bench(x))}</small>{/if}{/if}</td>
+                <td>{#if x.after_7_days}<Mark st={x.after_7_days.right ? 'holds' : 'broken'} word={x.after_7_days.right ? 'Right' : 'Wrong'} /><small>ended {vs(x.after_7_days.gap_points, bench(x))}</small>{:else}{#if weekOver(x)}<span class="muted">Week ended {dd(x.checked_on)}</span><small>marked when the closing prices are in</small>{:else}<span class="muted">Checked on {dd(x.checked_on)}</span>{#if x.since}<small>so far {vs(x.since.points, bench(x))}</small>{/if}{/if}{/if}</td>
               </tr>
               {#if sel === x.id}
                 {@const g = x.after_7_days}
@@ -174,7 +176,7 @@
                         </tbody></table>
                         <p class="faint small">{g.source_words || 'Prices from CoinGecko.'} A price 7 days later opens what the source said.</p>
                       {:else}
-                        <h4>After 7 days</h4><p>Mandate checks this call on {dd(x.checked_on)}.</p>
+                        <h4>After 7 days</h4><p>{weekOver(x) ? `The week ended on ${dd(x.checked_on)}. ${x.waiting || 'It is marked as soon as the closing prices are in.'}` : `Mandate checks this call on ${dd(x.checked_on)}.`}</p>
                       {/if}
                     </div>
                     <div><h4>Read it</h4><p><a class="btn sm" href="/coin/{encodeURIComponent(x.coin.mint)}">Open the note on {x.coin.symbol || 'this coin'}</a></p></div>

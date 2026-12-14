@@ -175,3 +175,22 @@ export const ddt = (iso: string | null | undefined) => {
 };
 /** "5 Dec 2026". */
 export const ddy = (iso: string | null | undefined) => (iso ? `${dd(iso)} ${new Date(iso).getUTCFullYear()}` : '');
+
+/** Where a call is in its week: open while the week runs, due when the week has ended and the result is not in yet, marked with its result. */
+export type CallStage = 'open' | 'due' | 'marked';
+export const callStage = (c: { due_at?: string | null; result?: unknown; marked?: unknown } | null | undefined, now = Date.now()): CallStage =>
+  c?.result || c?.marked ? 'marked' : c?.due_at && Date.parse(c.due_at) <= now ? 'due' : 'open';
+/** "The week ended on 13 Dec. It is marked as soon as the closing prices are in." */
+export const dueLine = (due: string | null | undefined) => `The week ended${due ? ` on ${dd(due)}` : ''}. It is marked as soon as the closing prices are in.`;
+/** "Marked wrong on 13 Dec". */
+export const markedHead = (r: { right: boolean; at: string }) => `Marked ${r.right ? 'right' : 'wrong'} on ${dd(r.at)}`;
+/** "Marked wrong on 13 Dec: USELESS ended the week 2.6% ahead of SOL, inside the 5% band." */
+export const markedLine = (c: Pick<Call, 'said' | 'band_points' | 'result'>) => {
+  const r = c.result;
+  if (!r) return '';
+  const band = c.band_points || 5;
+  const where = r.came === 'within' ? `, inside the ${band}% band` : c.said === 'within' ? `, outside the ${band}% band` : '';
+  return `${markedHead(r)}: ${r.words.replace(/\.$/, '')}${where}.`;
+};
+/** A call's words once its week is over: "Needed to end the week more than 5% ahead of SOL's move". */
+export const saidPast = (words: string) => words.replace(/^Ends\b/, 'Needed to end');

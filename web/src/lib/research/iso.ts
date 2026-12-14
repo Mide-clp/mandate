@@ -222,17 +222,22 @@ export function spark(vs: number[], w: number, hh: number) {
   return `<svg viewBox="0 0 ${w} ${hh}" width="100%" height="${hh}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vs.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
 /** The call: the possible end of the coin against its benchmark, and the band for "within". */
-export function bandViz(band: number, sym: string, bench: string, said: 'within' | 'ahead' | 'behind' | string = 'within') {
+export function bandViz(band: number, sym: string, bench: string, said: 'within' | 'ahead' | 'behind' | string = 'within', ended: number | null = null) {
   const W = 360, b = Math.max(1, Math.min(18, band)), X = (p: number) => 180 + p * 8, B = esc(bench);
   const side = said === 'ahead' || said === 'behind' ? said : null;
   const zone = side === 'behind' ? [20, X(-b) - 20] : side === 'ahead' ? [X(b), 340 - X(b)] : [X(-b), b * 16];
-  const label = side ? `The call is right if ${sym} ends the week more than ${band}% ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}'s move` : `The call is right if ${sym} ends the week within ${band}% of ${bench}'s move, up or down`;
+  // After the week, a dot marks where the coin ended against the benchmark. A result off the scale sits at its end.
+  const over = ended != null;
+  const endAt = over ? `. It ended ${Math.abs(ended) < 0.05 ? `level with ${bench}` : `${Math.abs(ended).toFixed(1)}% ${ended > 0 ? 'ahead of' : 'behind'} ${bench}`}` : '';
+  const dot = over ? `<circle cx="${X(Math.max(-19, Math.min(19, ended))).toFixed(1)}" cy="27" r="5.5" fill="var(--ink)" stroke="var(--sheet)" stroke-width="2"/>` : '';
+  const right = over ? 'was right if' : 'is right if', ends = over ? 'ended' : 'ends';
+  const label = (side ? `The call ${right} ${sym} ${ends} the week more than ${band}% ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}'s move` : `The call ${right} ${sym} ${ends} the week within ${band}% of ${bench}'s move, up or down`) + endAt;
   const on = 'font-weight="700" fill="var(--ink)"', off = 'fill="var(--ink-3)"';
   // Each letter of an edge's words is about 7 px wide. The words stay on their side of the middle and inside the picture.
   const lw = `${band}% worse`.length * 7, rw = `${band}% better`.length * 7;
   const le = Math.max(lw + 4, Math.min(X(-b) - 6, 172)), rs = Math.min(W - 4 - rw, Math.max(X(b) + 6, 188));
   const tick = (ex: number, tx: number) => (Math.abs(ex - tx) > 6 ? `<path class="lead" d="M${ex},40L${tx},47"/>` : '');
-  return `<svg viewBox="0 -3 ${W} 67" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band}% worse</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band}% better</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
+  return `<svg viewBox="0 -3 ${W} 67" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band}% worse</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band}% better</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text>${dot}</svg>`;
 }
 export type Way = { name: string; chance: number; move: number };
 /** Three curves from today to the end of the period. A more likely case has a thicker curve. The level band is shaded. */

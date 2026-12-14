@@ -7,7 +7,7 @@
   import '$lib/styles/coinpage.css';
   import { onMount, type Snippet } from 'svelte';
   import type { Desk } from '$lib/desk';
-  import { dd, ddt } from '$lib/desk';
+  import { callStage, dd, ddt, dueLine, markedHead, markedLine, saidPast } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import type { IconName } from '$lib/kit/icons';
   import type { CoinRead, Claim, Condition, Figure } from './read';
@@ -35,6 +35,16 @@
   const OV = $derived(read.overview), OC = $derived(read.onchain), RS = $derived(read.research), TH = $derived(read.thesis), VAL = $derived(read.valuation), PR = $derived(read.price);
   const fg = (k: string): Figure | undefined => OV.figures.find((f) => f.key === k && f.display);
   const call = $derived(d.note?.call ?? null);
+  /* The call's week: open, ended with no result yet (due), or marked. After the week every line about the call is in the past. */
+  const stage = $derived(callStage(call));
+  const over = $derived(stage !== 'open');
+  const callDone = $derived(!call ? '' : stage === 'marked' ? markedLine(call) : stage === 'due' ? dueLine(call.due_at) : '');
+  const saidNow = $derived(!call ? '' : over ? saidPast(call.said_words) : call.said_words);
+  /** After the week, the daily check still reads the conditions of a coin someone holds or lists. The page says so only when the last check is recent. */
+  const stillChecked = $derived(over && !!d.last_check_at && Date.now() - Date.parse(d.last_check_at) < 36 * 3600e3);
+  /** A new note in progress while this one still shows. */
+  const writingNew = $derived(d.state === 'ready' && !!d.writing_since);
+  const writingSlow = $derived(writingNew && Date.now() - Date.parse(d.writing_since as string) > 5 * 60_000);
   const gapLines = $derived(plainGaps(d.missing, read.record.gaps, sym));
   const bench = $derived(benchWord(call?.benchmark ?? RS.view.benchmark ?? TH.benchmark));
   const price = $derived(PR.usd ?? fg('price')?.value ?? null);
@@ -233,7 +243,7 @@
     const both = a >= 0 === b >= 0;
     return `${a >= 0 ? 'Up' : 'Down'} ${Math.abs(a).toFixed(0)}% in 24 hours${both ? ' and' : ','} ${both ? '' : 'still '}${b >= 0 ? 'up' : 'down'} ${Math.abs(b).toFixed(0)}% over 30 days${s != null && sym !== 'SOL' ? `, and ${s >= 0 ? 'ahead of' : 'behind'} SOL over the month` : ''}.`;
   });
-  const storyCall = $derived(call ? `${call.said_words}. ${nAll === 1 ? 'One condition says' : `${nAll} conditions say`} when to stop believing that.` : verdictLine);
+  const storyCall = $derived(!call ? verdictLine : over ? callDone : `${call.said_words}. ${nAll === 1 ? 'One condition says' : `${nAll} conditions say`} when to stop believing that.`);
   const storyView = $derived(
     (RS.view.line || '') + (RS.view.direction !== 'level' ? '' : chances.behind > chances.ahead ? ' Falling behind is more likely than pulling ahead.' : chances.ahead > chances.behind ? ' Pulling ahead is more likely than falling behind.' : '')
   );
@@ -245,7 +255,7 @@
       : ''
   );
   const storyCrowd = $derived(per ? `About 1 in ${per} Discord members is online.` : social[0] ? `${social[0].label}: ${social[0].display}.` : '');
-  const storyTime = $derived(call?.due_at && Date.parse(call.due_at) > Date.now() ? `The call is marked right or wrong on ${dd(call.due_at)}.` : '');
+  const storyTime = $derived(over ? callDone : call?.due_at ? `The call is marked right or wrong on ${dd(call.due_at)}.` : '');
 
   /* The index: the section on screen, the position on the page, and the strip after the dashboard scrolls away. */
   const has = $derived({
@@ -322,8 +332,8 @@
     {/if}
     {#if call}
       <div class="tile t-call"><span class="lab">The call, for 7 days</span>
-        <div class="withdial"><div><p class="big">{call.said_words}</p>{#if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at).replace(' ', '\u00a0')}.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
-        {#if call.band_points}<div class="band5">{@html bandViz(call.band_points, sym, bench, call.said)}</div>{/if}
+        <div class="withdial"><div><p class="big">{saidNow}</p>{#if stage === 'marked' && call.result}<p class="sub">{markedHead(call.result)}.</p>{:else if stage === 'due'}<p class="sub">{dueLine(call.due_at)}</p>{:else if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at).replace(' ', '\u00a0')}.</p>{/if}{#if writingNew}<p class="sub" role="status">A new note is being written now.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
+        {#if call.band_points}<div class="band5">{@html bandViz(call.band_points, sym, bench, call.said, call.result?.points ?? null)}</div>{/if}
       </div>
     {/if}
     {#if price != null}
@@ -374,7 +384,7 @@
   <div class="credits"><Credit kind="price" /><Credit kind="onchain" /></div>
 
   <div class="strip" class:on={stripOn} aria-hidden={!stripOn}>
-    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {tone(ch['24h'])}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{call.said_words}, {call.confidence}% sure</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
+    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {tone(ch['24h'])}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{stage === 'marked' && call.result ? `Call m${markedHead(call.result).slice(1)}` : stage === 'due' ? `The call's week ended on ${dd(call.due_at)}` : `${call.said_words}, ${call.confidence}% sure`}</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
     <span class="meter" style="width:{(readPct * 100).toFixed(1)}%"></span>
   </div>
 
@@ -454,13 +464,15 @@
           {@render head('conditions', 'The call and what would prove it wrong', d.note?.written_at ? `Written ${ddt(d.note.written_at)}` : '')}
           <div class="hero2"><div>
             <p class="story">{storyCall}</p>
-            {#if call?.due_at}<p class="say">The call is marked right or wrong on {dd(call.due_at)} and stays on the Record either way. Until then Mandate checks each condition and tells you when one is close or broken.</p>{/if}
+            {#if call && over}<p class="say">{saidPast(call.said_words).replace(/^Needed/, `${sym} needed`)}. The call stays on the Record.{stillChecked && nAll ? ' Mandate still checks each condition every day until a new call is written.' : ''}</p>
+            {:else if call?.due_at}<p class="say">The call is marked right or wrong on {dd(call.due_at)} and stays on the Record either way. Until then Mandate checks each condition and tells you when one is close or broken.</p>{/if}
+            {#if writingNew}<p class="say" role="status"><b>Mandate is writing a new note on {sym}.</b> {writingSlow ? 'This is taking longer than usual. The new note appears here when it is ready.' : 'It takes about a minute. The new note appears here when it is ready.'}</p>{/if}
             {#if nAll}<p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>{/if}
           </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('unknown')}<span><i style="background:transparent;border:1.5px solid var(--o-r)"></i>Could not tell</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
           {#if call}
             <div class="grid2">
-              <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.band_points}{@html bandViz(call.band_points, sym, bench, call.said)}{#if call.due_at}<p class="note">{call.said === 'within' ? `Right if ${sym} ends inside the green band on ${dd(call.due_at)}.` : `Right if ${sym} ends in the green part on ${dd(call.due_at)}.`}</p>{/if}{/if}</div>
-              <div class="panel"><h3>How sure</h3><div style="display:grid;grid-template-columns:112px 112px;gap:28px;margin-top:10px">{@html dial(call.confidence, call.confidence + '%', '7 days', 'green')}{#if RS.view.confidence != null && days}{@html dial(RS.view.confidence, RS.view.confidence + '%', days + ' days', 'ink')}{/if}</div><p class="note">How sure Mandate is of the call for the week{RS.view.confidence != null && days ? ', and of the longer view. The further out, the less sure' : ''}.</p></div>
+              <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{saidNow}</p>{#if call.band_points}{@html bandViz(call.band_points, sym, bench, call.said, call.result?.points ?? null)}{#if stage === 'marked' && call.result}<p class="note">The dot is where {sym} ended, {call.result.right ? 'inside' : 'outside'} the green {call.said === 'within' ? 'band' : 'part'}. {markedHead(call.result)}.</p>{:else if stage === 'due'}<p class="note">{dueLine(call.due_at)}</p>{:else if call.due_at}<p class="note">{call.said === 'within' ? `Right if ${sym} ends inside the green band on ${dd(call.due_at)}.` : `Right if ${sym} ends in the green part on ${dd(call.due_at)}.`}</p>{/if}{:else if over}<p class="note">{callDone}</p>{/if}</div>
+              <div class="panel"><h3>How sure</h3><div style="display:grid;grid-template-columns:112px 112px;gap:28px;margin-top:10px">{@html dial(call.confidence, call.confidence + '%', '7 days', 'green')}{#if RS.view.confidence != null && days}{@html dial(RS.view.confidence, RS.view.confidence + '%', days + ' days', 'ink')}{/if}</div><p class="note">How sure Mandate {over ? 'was' : 'is'} of the call for the week{RS.view.confidence != null && days ? ', and of the longer view. The further out, the less sure' : ''}.</p></div>
             </div><Credit kind="price" />
           {/if}
           {#if daily.length}

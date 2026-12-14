@@ -13,7 +13,7 @@
   import { view } from '$lib/state/view.svelte';
   import { short, usd, pct } from '$lib/format';
   import { getHoldings } from '$lib/holdings';
-  import { getDesk, GROUPS, GROUP_NAME, dd, ddt, ddy, how, type Desk, type Condition, type Fact, type Group } from '$lib/desk';
+  import { callStage, dueLine, getDesk, GROUPS, GROUP_NAME, dd, ddt, ddy, how, type Desk, type Condition, type Fact, type Group } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Cell from '$lib/kit/Cell.svelte';
@@ -108,8 +108,11 @@
     getDesk(want).then(
       (r) => {
         if (want !== q) return;
+        const before = d?.note?.id;
         d = r;
         err = '';
+        // A new note took the place of the one on the page: its research is read again.
+        if (!first && before != null && r.note && r.note.id !== before) rtry++;
         if (first) {
           only = !desk() && r.state === 'ready';
           // A coin from the field or from a wallet starts its note at once.
@@ -119,7 +122,8 @@
           else if (f) tick().then(() => openFact(f));
         }
         // A note in progress shows when it is ready, without a reload.
-        if (r.state === 'writing') timer = setTimeout(() => load(want, false), 6000);
+        // So does a new note on a coin whose call has ended.
+        if (r.state === 'writing' || (r.state === 'ready' && r.writing_since)) timer = setTimeout(() => load(want, false), 6000);
       },
       (e) => {
         if (want !== q) return;
@@ -175,7 +179,11 @@
   const noNote = $derived(!!d && ['writing', 'limit', 'thin', 'none', 'stopped'].includes(d.state));
   // A note still in progress after five minutes: the page says so. During writing, the page reads it every few seconds.
   const slow = (x: Desk) => x.state === 'writing' && !!x.writing_since && Date.now() - Date.parse(x.writing_since) > 5 * 60_000;
-  const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${sym} will end the week within ${band}% of ${bench}'s move, up or down.` : `${sym} will end the week more than ${band}% ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}'s move.`);
+  /* The call's week: open, ended with no result yet (due), or marked. After the week the page speaks of the call in the past. */
+  const stage = $derived(callStage(call));
+  const weekOver = $derived(stage !== 'open');
+  const will = $derived(weekOver ? 'Mandate said that ' : ''), end = $derived(weekOver ? 'would end' : 'will end');
+  const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${will}${sym} ${end} the week within ${band}% of ${bench}'s move, up or down.` : `${will}${sym} ${end} the week more than ${band}% ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}'s move.`);
   const rule = $derived(!call ? '' : call.said === 'within' ? `Within ${band}% of ${bench}'s move, up or down` : `More than ${band}% ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}'s move`);
   const hour = $derived(String(d?.check_hour ?? 11).padStart(2, '0') + ':00');
   const written = $derived(note?.written_at ? new Date(note.written_at) : null);
@@ -509,10 +517,11 @@
     <header class="mast">
       {@render idline(d, true)}
       {#if call && !call.stands && call.off_since}
-        <div class="offbar" role="status"><Mark st="broken" word="This call no longer stands." /><span>A condition it depends on broke on {dd(call.off_since)}.{call.due_at ? ` The call is still checked on ${dd(call.due_at)}.` : ''}</span>{#if offCond}{@const oc = offCond.n}<button class="btn sm" onclick={() => openCond(oc)}>See what broke</button>{/if}</div>
+        <div class="offbar" role="status"><Mark st="broken" word="This call no longer stands." /><span>A condition it depends on broke on {dd(call.off_since)}.{stage === 'marked' && call.result ? ` The call was marked ${call.result.right ? 'right' : 'wrong'} on ${dd(call.result.at)}.` : stage === 'due' ? ` ${dueLine(call.due_at)}` : call.due_at ? ` The call is still checked on ${dd(call.due_at)}.` : ''}</span>{#if offCond}{@const oc = offCond.n}<button class="btn sm" onclick={() => openCond(oc)}>See what broke</button>{/if}</div>
       {/if}
       <h1 class="h1">{says}</h1>
       {#if note?.headline}<p class="lede">{note.headline}</p>{/if}
+      {#if d.writing_since}<p class="lede" role="status">Mandate is writing a new note on {sym}. It takes about a minute, and the new note appears here when it is ready.</p>{/if}
       {#if note}
         <p class="byline">
           {#if researchAt && bylineWords(null, nextAt)}<span>{bylineWords(null, nextAt)}</span>{/if}
@@ -524,7 +533,7 @@
       {/if}
       {#if call}
         <div class="gauges">
-          <div><span class="lab">The call, for 7 days</span><p class="v">{rule}</p>{#if call.due_at}<p class="s">Checked on {dd(call.due_at)}, whatever happens to the conditions.</p>{/if}</div>
+          <div><span class="lab">The call, for 7 days</span><p class="v">{rule}</p>{#if stage === 'marked' && call.result}<p class="s">Marked {call.result.right ? 'right' : 'wrong'} on {dd(call.result.at)}.</p>{:else if stage === 'due'}<p class="s">{dueLine(call.due_at)}</p>{:else if call.due_at}<p class="s">Checked on {dd(call.due_at)}, whatever happens to the conditions.</p>{/if}</div>
           <div>
             <span class="lab">How sure Mandate is</span>
             <p class="v">{call.confidence} <small>of 100</small></p>
@@ -543,6 +552,9 @@
               <div class="track" role="img" aria-label="Ended {vs(r.points, bench)}; the band is {band}% either side"><span class="band" style="left:{pos(-band)}%;width:{pos(band) - pos(-band)}%"></span><span class="dot" style="left:{pos(r.points)}%"></span></div>
               <div class="scale"><span>15% behind</span><span>level</span><span>15% ahead</span></div>
               <p class="s"><Mark st={r.right ? 'holds' : 'broken'} word={r.right ? 'Right' : 'Wrong'} /></p>
+            {:else if stage === 'due'}
+              <span class="lab">After 7 days</span>
+              <p class="v">No result yet</p><p class="s">{dueLine(call.due_at)}</p>
             {:else if d.so_far && day >= 1}
               <span class="lab">So far, day {day} of 7</span>
               <p class="v">{cap(vs(d.so_far.points, bench))}</p>
@@ -666,7 +678,7 @@
               <li>
                 <span><b>{v.written_at ? `Note of ${dd(v.written_at)}` : 'Note'}</b>{#if v.current}<span class="cur">This page</span>{/if}</span>
                 <span>{v.said_words} · {v.confidence} of 100<small class="faint blk">{ddt(v.written_at)}</small>{#if v.what_changed?.length}<ul>{#each v.what_changed as c, i (i)}<li>{c}</li>{/each}</ul>{/if}</span>
-                <span>{#if v.result}<Mark st={v.result.right ? 'holds' : 'broken'} word={v.result.right ? 'Right' : 'Wrong'} /><small class="faint blk">ended {vs(v.result.points, bench)}</small>{:else if v.due_at}<span class="muted">Checked on {dd(v.due_at)}</span>{/if}</span>
+                <span>{#if v.result}<Mark st={v.result.right ? 'holds' : 'broken'} word={v.result.right ? 'Right' : 'Wrong'} /><small class="faint blk">ended {vs(v.result.points, bench)}</small>{:else if v.due_at && Date.parse(v.due_at) <= Date.now()}<span class="muted">Week ended {dd(v.due_at)}</span><small class="faint blk">marked when the closing prices are in</small>{:else if v.due_at}<span class="muted">Checked on {dd(v.due_at)}</span>{/if}</span>
               </li>
             {/each}
           </ul>

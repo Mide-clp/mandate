@@ -24,5 +24,8 @@ export type CoinCall = {
   band_points: number;
   grade_sentence: string;
   graded_on: string;
+  /** When the call's week ends, and its result once it is in. */
+  due_at?: string | null;
+  marked?: { right: boolean; at: string } | null;
 };
 

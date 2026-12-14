@@ -10,7 +10,7 @@
   import { view } from '$lib/state/view.svelte';
   import { ApiError, dayUsed } from '$lib/api';
   import { short, usd, pct } from '$lib/format';
-  import { ddt } from '$lib/desk';
+  import { callStage, dd, ddt, markedHead } from '$lib/desk';
   import { getHoldings, getTreasuryCoins, lastVisit, readWords, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
@@ -223,7 +223,7 @@
         <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs} class:tied={!!r.tie}>
           <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
           <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
-          <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
+          <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}{@const k = r.note.call}{@const stage = callStage(k)}<small class="faint call">{stage === 'marked' && k.marked ? `Call m${markedHead(k.marked).slice(1)}` : stage === 'due' ? `The call's week ended on ${dd(k.due_at)}` : k.said_words}</small>{/if}</span>
           <span class="rv" class:plain={s.st === 'wait' && !r.tie}>{#if r.tie}<b class="tie">{r.tie.line}</b>{:else}{s.line}{/if}</span>
           <span class="go">Open {name(r)}<Icon name="right" /></span>
         </a>
