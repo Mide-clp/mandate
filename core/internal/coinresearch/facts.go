@@ -195,6 +195,11 @@ func overview(o *Out, p *Pack, first time.Time, checkHour int, now time.Time) {
 	f := first
 	ov.ResearchedSince = &f
 	ov.Line = fmt.Sprintf("Mandate has read the facts on %s since %s. It reads them again every day.", sym, dayYear(first, now))
+	// facts more than a day and a half old were not read again: the line
+	// gives the day they are from and promises nothing
+	if now.Sub(p.At) > PackAge+PackAge/2 {
+		ov.Line = fmt.Sprintf("Mandate has read the facts on %s since %s. It last read them on %s at %s.", sym, dayYear(first, now), dayYear(p.At, now), clock(p.At))
+	}
 }
 
 func changeSub(v *float64, over string) string {

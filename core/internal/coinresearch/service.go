@@ -143,8 +143,13 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 		overview(&o, p, row.FirstAt, 0, now)
 		onchain(&o, p, now)
 		at, due := p.At, p.At.Add(PackAge)
-		factsPart = Part{State: Ready, At: &at, DueAt: &due}
-		o.NextRefreshAt = &due
+		factsPart = Part{State: Ready, At: &at}
+		// the next read is promised only while it is still to come: facts
+		// past their day are not being read again on a schedule
+		if due.After(now) {
+			factsPart.DueAt = &due
+			o.NextRefreshAt = &due
+		}
 	}
 	o.Sections["overview"], o.Sections["onchain"] = factsPart, factsPart
 	var solChart *Chart
@@ -155,8 +160,9 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 	}
 	pricePart := priceSection(&o, p, row.Chart, solChart)
 	if row.Chart != nil {
-		due := row.Chart.At.Add(ChartAgeOpen)
-		pricePart.DueAt = &due
+		if due := row.Chart.At.Add(ChartAgeOpen); due.After(now) {
+			pricePart.DueAt = &due
+		}
 	}
 	o.Sections["price"] = pricePart
 

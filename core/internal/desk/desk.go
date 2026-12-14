@@ -271,6 +271,11 @@ type Coin struct {
 	DailyChecks int         `json:"daily_checks"`
 	RecordSince *time.Time  `json:"record_since"`
 	CheckHour   int         `json:"check_hour"`
+	// CheckedDaily says whether the note's conditions are in the daily
+	// check now: its call is still running, or someone still has the coin
+	// (notes.DB.InDailyCheck). False: they were last read at LastCheckAt
+	// and no next check is promised.
+	CheckedDaily bool `json:"checked_daily"`
 	// ResearchAt is when the coin's research, shared by everyone who opens
 	// it, was last written; NextUpdateAt is when Mandate next reads its
 	// conditions again on its own schedule. Opening the page changes
@@ -515,8 +520,11 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	}
 	out.Note = note
 	out.ResearchAt = n.WrittenAt
-	next := nextDaily(s.now(), s.CheckHour)
-	out.NextUpdateAt = &next
+	// the next daily check, only for a note that is in it
+	if out.CheckedDaily = (notes.DB{Pool: s.Pool}).InDailyCheck(ctx, out.Mint, n.WrittenAt, s.now()); out.CheckedDaily {
+		next := nextDaily(s.now(), s.CheckHour)
+		out.NextUpdateAt = &next
+	}
 	out.FactsAt = factsAt(out.Facts, th)
 	if th != nil {
 		out.News = th.news

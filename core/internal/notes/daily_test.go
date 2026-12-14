@@ -97,3 +97,59 @@ func TestDailyCheck(t *testing.T) {
 		t.Fatalf("state %q", state)
 	}
 }
+
+// The daily check covers a note while its call runs, whoever has the coin,
+// and a note on a coin someone still has, whatever its age. A note whose
+// call has ended on a coin nobody has is left out.
+func TestDueTodayRule(t *testing.T) {
+	s := newService(t) // mintA and mintB are on someone's list
+	ctx := context.Background()
+	now := time.Date(2026, 12, 14, 11, 0, 0, 0, time.UTC)
+	day := now.Truncate(24 * time.Hour)
+	p := s.DB.Pool
+	note := func(mint string, age time.Duration) int64 {
+		t.Helper()
+		var id, cid int64
+		if err := p.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, status, written_at) values ($1, 'X', 'ready', $2) returning id`,
+			mint, now.Add(-age)).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if err := p.QueryRow(ctx, `insert into mandate.analyst_condition (note_id, n, measure, op, limit_value, unit, sentence)
+			values ($1, 1, 'top10_share', 'lt', 0.5, 'share', 's') returning id`, id).Scan(&cid); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.Exec(ctx, `insert into mandate.analyst_reading (condition_id, state, read_at) values ($1, 'holds', $2)`, cid, now.Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	const d = 24 * time.Hour
+	keptOld := note(mintA, 8*d)                                        // call ended, coin on a list: checked
+	openRunning := note(mintC, 2*d)                                    // nobody has the coin, call running: checked
+	lastDay := note(mintC+"x", 7*d-time.Hour)                          // the call's last hours: checked
+	note("Tok4444444444444444444444444444444444444444", 7*d+time.Hour) // call ended, nobody has it: not checked
+	due, err := s.DB.DueToday(ctx, day, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[int64]bool{}
+	for _, c := range due {
+		got[c.NoteID] = true
+	}
+	if len(got) != 3 || !got[keptOld] || !got[openRunning] || !got[lastDay] {
+		t.Fatalf("in the check: %v", got)
+	}
+	w := now.Add(-2 * d)
+	old := now.Add(-8 * d)
+	if !s.DB.InDailyCheck(ctx, mintC, &w, now) || s.DB.InDailyCheck(ctx, mintC, &old, now) || !s.DB.InDailyCheck(ctx, mintA, &old, now) {
+		t.Fatal("InDailyCheck does not follow DueToday")
+	}
+	// a condition read today is not due again
+	if _, err := p.Exec(ctx, `insert into mandate.analyst_reading (condition_id, state, read_at)
+		select c.id, 'holds', $2 from mandate.analyst_condition c where c.note_id = $1`, openRunning, now); err != nil {
+		t.Fatal(err)
+	}
+	if due, _ := s.DB.DueToday(ctx, day, now); len(due) != 2 {
+		t.Fatalf("%d due after one was read today", len(due))
+	}
+}

@@ -13,9 +13,12 @@ import (
 	"github.com/mide-clp/mandate/internal/usercoins"
 )
 
-// The daily check: once each UTC day every ready note's
-// conditions are read again and judged with State, the same rule as at
-// writing. A measure the daily collection already read today (the
+// The daily check: once each UTC day the conditions of every ready note in
+// the check are read again and judged with State, the same rule as at
+// writing. A note is in the check while its coin is still had (in a
+// wallet's or a vault's latest read, or on someone's list) and, whoever
+// has the coin, while its own call is running: for HorizonDays from its
+// writing (InDailyCheck). A measure the daily collection already read today (the
 // now-only ones: holders, top-10 share, creator share, the two
 // authorities, pool money, fully diluted value) is taken from it, at no
 // CoinGecko call; any other measure is read through the notes' own
@@ -40,15 +43,25 @@ type DueCondition struct {
 	Unit   string
 }
 
-// DueToday lists the ready notes' conditions with no reading since the
-// start of day (UTC), by token.
-func (d DB) DueToday(ctx context.Context, day time.Time) ([]DueCondition, error) {
+// InDailyCheck says whether a note on mint, written at written, is in the
+// daily check at now: the coin is still had, or the note's call is still
+// running. DueToday selects by the same rule.
+func (d DB) InDailyCheck(ctx context.Context, mint string, written *time.Time, now time.Time) bool {
+	if written != nil && GradedOn(*written).After(now) {
+		return true
+	}
+	return usercoins.Has(ctx, d.Pool, mint)
+}
+
+// DueToday lists the conditions, with no reading since the start of day
+// (UTC), of the ready notes in the daily check at now, by token.
+func (d DB) DueToday(ctx context.Context, day, now time.Time) ([]DueCondition, error) {
 	rows, err := d.Pool.Query(ctx, `select c.id, c.note_id, n.mint, n.symbol, n.name, n.coin_id, c.measure, c.op,
 			c.limit_value::float8, coalesce(c.limit_text, ''), c.unit
 		from mandate.analyst_condition c join mandate.analyst_note n on n.id = c.note_id
-		where n.status = 'ready' and n.mint in (`+usercoins.SQL+`)
+		where n.status = 'ready' and (n.mint in (`+usercoins.SQL+`) or n.written_at > $2)
 			and coalesce((select max(r.read_at) from mandate.analyst_reading r where r.condition_id = c.id), '-infinity') < $1
-		order by n.mint, c.note_id, c.n`, day)
+		order by n.mint, c.note_id, c.n`, day, now.UTC().AddDate(0, 0, -HorizonDays))
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +119,7 @@ func (s *Service) DailyCheck(ctx context.Context, callsLeft func(context.Context
 	res := DailyResult{States: map[string]int{}}
 	now := s.now()
 	day := now.Truncate(24 * time.Hour)
-	due, err := s.DB.DueToday(ctx, day)
+	due, err := s.DB.DueToday(ctx, day, now)
 	if err != nil {
 		return res, err
 	}
