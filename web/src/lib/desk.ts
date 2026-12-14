@@ -123,6 +123,8 @@ export type Desk = {
   record_since: string | null;
   /** The hour (UTC) the daily check starts. */
   check_hour: number;
+  /** True while the note's conditions are in the daily check: its call runs, or someone has the coin in a wallet or on a list. */
+  checked_daily?: boolean;
   writing_since?: string;
   facts_base: string;
   /** Three outcomes in the call's own classes, with the call first. The chances add to 100. No outcome is a price. */

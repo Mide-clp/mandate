@@ -1,5 +1,5 @@
-// Opens one coin's page four times, each time with its 7-day call at another point: the week still running, the week ended
-// with no result yet, the call marked, and a new note being written after the week. The coin's own answers are read once
+// Opens one coin's page five times, each time with its 7-day call at another point: the week still running, the week ended
+// with no result yet, the call marked, a new note being written after the week, and a coin nobody has whose checks stopped. The coin's own answers are read once
 // from a running Mandate and only the call's dates and result are changed, so the check does not depend on the day it runs.
 // It checks the words a reader must see at each point, and that a call whose week has ended is never told as still running.
 // Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:8803 node tests/callweek.mjs [shots dir]
@@ -25,6 +25,7 @@ const dd = (t) => `${new Date(t).getUTCDate()} ${MON[new Date(t).getUTCMonth()]}
 /** The coin with its note written `age` ago and the call as given. The daily check ran an hour ago. */
 function coin(age, call, extra = {}) {
   const d = structuredClone(desk0), written = now - age;
+  d.checked_daily = true;
   d.note.written_at = iso(written);
   d.note.call = { ...d.note.call, said: 'ahead', said_words: "Ends the week more than 5% ahead of SOL's move", benchmark: 'SOL', band_points: 5, stands: true, off_since: null, due_at: iso(written + 7 * D), result: null, ...call };
   d.versions = (d.versions ?? []).map((v) => (v.current ? { ...v, written_at: d.note.written_at, due_at: d.note.call.due_at, result: d.note.call.result } : v));
@@ -42,7 +43,7 @@ const CASES = [
     ['The week ended', 'Marked wrong on', 'Marked right on', 'needed to end', 'writing a new note']],
   ['week ended, no result yet', coin(7 * D + 2 * H, {}),
     [`The week ended on ${dd(now - 2 * H)}. It is marked as soon as the closing prices are in.`, `${sym} needed to end the week more than 5% ahead of SOL's move`, 'The call stays on the Record', 'Mandate still checks each condition every day until a new call is written'],
-    [...RUNNING, 'Marked wrong', 'Marked right']],
+    [...RUNNING, 'Marked wrong on', 'Marked right on']],
   ['marked wrong', coin(8 * D, { result: wrong }),
     [`Marked wrong on ${dd(now - 20 * H)}: ${sym} ended the week 2.6% ahead of SOL, inside the 5% band.`, `${sym} needed to end the week more than 5% ahead of SOL's move`, `The dot is where ${sym} ended, outside the green part`, 'How sure Mandate was of the call'],
     [...RUNNING, 'The week ended on', 'writing a new note']],
@@ -51,14 +52,34 @@ const CASES = [
     [...RUNNING, 'The week ended on']]
 ];
 
+// A coin nobody has, after its week: nothing checks it any more, and its facts are a week old. No line promises a check or an update.
+const idle = coin(9 * D, { result: wrong }, { checked_daily: false, next_update_at: null });
+idle.last_check_at = iso(now - 7 * D);
+const readIdle = structuredClone(read0), factsAt = iso(now - 8 * D);
+readIdle.next_refresh_at = null;
+for (const k of ['overview', 'onchain']) readIdle.sections[k] = { ...readIdle.sections[k], at: factsAt, due_at: null };
+readIdle.price.at = factsAt;
+readIdle.thesis.next_check_at = null;
+readIdle.thesis.conditions = readIdle.thesis.conditions.map((c) => ({ ...c, status: c.status === 'broken' ? 'holds' : c.status, checked_at: idle.last_check_at }));
+readIdle.thesis.state = 'holds';
+if (readIdle.conditions) readIdle.conditions.state = 'holds';
+readIdle.research.view.next_check_at = null;
+readIdle.research.view.conditions = (readIdle.research.view.conditions ?? []).map((c) => ({ ...c, status: 'holds', checked_at: idle.last_check_at }));
+CASES.push(['week ended, nobody has the coin', idle,
+  [`Last checked ${dd(now - 7 * D)}`, 'Mandate checks a coin every day while its call runs or someone has it in a wallet or on a list.', `Holds as of ${dd(now - 7 * D)}`, `Facts last read ${dd(now - 8 * D)}`, `Price, read ${dd(now - 8 * D)}`, `last checked ${dd(now - 7 * D)}`],
+  [...RUNNING, 'Checked every day', 'checked every day', 'checked every night', 'next update', 'still checks each condition', 'reads every day'],
+  readIdle]);
+// The same coin while its call runs: the daily check covers it and the page says so.
+CASES[0][2].push('Checked every day at');
+
 const b = await chromium.launch();
 let bad = 0;
-for (const [i, [label, desk, must, never]] of CASES.entries()) {
+for (const [i, [label, desk, must, never, read = read0]] of CASES.entries()) {
   const ctx = await b.newContext({ viewport: i % 2 ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   await ctx.route('**/api/**', (route) => {
     const u = new URL(route.request().url());
     if (u.pathname === `/api/coin/${MINT}`) return route.fulfill({ json: desk });
-    if (u.pathname === `/api/coin/${MINT}/research`) return route.fulfill({ json: read0 });
+    if (u.pathname === `/api/coin/${MINT}/research`) return route.fulfill({ json: read });
     if (u.pathname === '/api/me') return route.fulfill({ json: { signed_in: false } });
     return data === base ? route.continue() : route.fulfill({ status: 404, json: { error: 'not_found' } });
   });

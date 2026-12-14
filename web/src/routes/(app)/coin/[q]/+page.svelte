@@ -382,7 +382,7 @@
       {#if k.changed_at}<tr><td>Last changed</td><td><b>{dd(k.changed_at)}</b></td></tr>{/if}
     </tbody></table>
     <h4>How it is checked</h4>
-    <p>{#if k.kind === 'event'}Mandate reads the news on this each day and needs 2 sources that agree{k.sources.length ? ` (${k.sources.join(', ')})` : ''}. If it finds none, it says Could not check.{:else}Mandate reads this number once a day, from {hour} UTC. It is broken after {k.persistence} {k.persistence === 1 ? 'check' : 'checks in a row'} outside its limit.{k.persistence > 1 ? ' One check outside the limit is not a break.' : ''}{/if}</p>
+    <p>{#if k.kind === 'event'}Mandate reads the news on this each day and needs 2 sources that agree{k.sources.length ? ` (${k.sources.join(', ')})` : ''}. If it finds none, it says Could not check.{:else}{d?.checked_daily === false ? 'Mandate read this number once a day while the call ran or someone had the coin.' : `Mandate reads this number once a day, from ${hour} UTC.`} It is broken after {k.persistence} {k.persistence === 1 ? 'check' : 'checks in a row'} outside its limit.{k.persistence > 1 ? ' One check outside the limit is not a break.' : ''}{/if}</p>
     {#if k.weight || k.breach_means}<h4>If it breaks</h4><p>{#if k.weight}<b>{k.weight}.</b>{' '}{/if}{k.breach_means}</p>{/if}
     <h4>Every check</h4>
     <table><tbody>
@@ -407,7 +407,7 @@
 {#snippet longer()}
   {#if preds.length}
     <section class="sec" id="longer">
-      <header><h2 class="h2">For the longer view</h2><span class="by">{r?.thesis?.current?.last_checked_at ? `Last checked ${ddt(r.thesis.current.last_checked_at)}` : r?.thesis?.next_check_at ? `First check ${ddt(r.thesis.next_check_at)}` : 'Checked every night'}</span></header>
+      <header><h2 class="h2">For the longer view</h2><span class="by">{r?.thesis?.current?.last_checked_at ? `Last checked ${ddt(r.thesis.current.last_checked_at)}` : r?.thesis?.next_check_at ? `First check ${ddt(r.thesis.next_check_at)}` : ''}</span></header>
       {#if noStance(r?.thesis?.current?.headline)}<p class="lede divesay">{noStance(r?.thesis?.current?.headline)}</p>{/if}
       <ul class="rows lv">
         {#each preds as p (p.predicate_id)}
@@ -632,7 +632,7 @@
               {#each d.conditions as k (k.n)}
                 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
                 <li class:broken={k.state === 'broken'} tabindex="0" role="button" aria-current={cond === k.n ? 'true' : undefined} aria-label="{k.text}: {stWord(k) ?? k.state}" onclick={() => openCond(k.n)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCond(k.n))}>
-                  <span><span class="c">{k.text}</span><span class="m">{#if k.weight}<b>{k.weight}</b> · {/if}{how(k)}{k.limit_text ? ` · Limit ${lower(k.limit_text)}` : ''}</span></span>
+                  <span><span class="c">{k.text}</span><span class="m">{#if k.weight}<b>{k.weight}</b> · {/if}{d.checked_daily === false && k.kind !== 'event' ? 'Read once a day until the last check' : how(k)}{k.limit_text ? ` · Limit ${lower(k.limit_text)}` : ''}</span></span>
                   <span class="days">
                     <span class="cells"><Cell st="w" />{#each k.checks as c (c.at)}<Cell st={c.state} title="{dd(c.at)}: {c.display || c.reason || ''}" />{/each}</span>
                     <span class="dl"><span>{written?.getUTCDate() ?? ''}</span>{#each k.checks as c, i (c.at)}<span>{(i + 1) % 2 === 0 || k.checks.length < 4 ? new Date(c.at).getUTCDate() : ''}</span>{/each}</span>

@@ -40,8 +40,23 @@
   const over = $derived(stage !== 'open');
   const callDone = $derived(!call ? '' : stage === 'marked' ? markedLine(call) : stage === 'due' ? dueLine(call.due_at) : '');
   const saidNow = $derived(!call ? '' : over ? saidPast(call.said_words) : call.said_words);
-  /** After the week, the daily check still reads the conditions of a coin someone holds or lists. The page says so only when the last check is recent. */
-  const stillChecked = $derived(over && !!d.last_check_at && Date.now() - Date.parse(d.last_check_at) < 36 * 3600e3);
+  /* What the page may promise. A time or a "every day" is printed only where the core says the work still runs:
+     the daily check (while the call runs or someone has the coin), the nightly check of the longer view, the daily read of the facts.
+     Where it stopped, the page gives the date of the last one instead. */
+  const old = (iso?: string | null) => !!iso && Date.now() - Date.parse(iso) > 36 * 3600e3;
+  const latest = (xs: (string | null | undefined)[]) => xs.filter((x): x is string => !!x).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+  const checkedDaily = $derived(d.checked_daily !== false);
+  const lastDaily = $derived(latest([d.last_check_at, ...TH.conditions.map((c) => c.checked_at)]));
+  const WHY_DAILY = 'Mandate checks a coin every day while its call runs or someone has it in a wallet or on a list.';
+  const stillChecked = $derived(over && checkedDaily);
+  const lastLong = $derived(latest((RS.view.conditions ?? []).map((c) => c.checked_at)));
+  const nightly = $derived((!!RS.view.next_check_at && Date.parse(RS.view.next_check_at) > Date.now()) || (!!lastLong && !old(lastLong)));
+  const factsAt = $derived(read.sections.overview?.at ?? null);
+  const factsOld = $derived(old(factsAt)), priceOld = $derived(old(PR.at));
+  const factsDue = $derived(!!read.sections.overview?.due_at && Date.parse(read.sections.overview.due_at) > Date.now());
+  /** The stamp carries its date once nothing checks the conditions any more. */
+  const lastAny = $derived(latest([lastDaily, lastLong]));
+  const stampDate = $derived(!checkedDaily && !nightly && lastAny ? ` as of ${dd(lastAny)}` : '');
   /** A new note in progress while this one still shows. */
   const writingNew = $derived(d.state === 'ready' && !!d.writing_since);
   const writingSlow = $derived(writingNew && Date.now() - Date.parse(d.writing_since as string) > 5 * 60_000);
@@ -165,13 +180,13 @@
 
   const socialSay = $derived.by(() => {
     const t = d.checks.social?.reason ?? '';
-    return /nothing out of line/i.test(t) ? 'Nothing out of line in the numbers Mandate reads every day.' : t;
+    return /nothing out of line/i.test(t) ? (factsOld ? 'Nothing out of line in the numbers Mandate last read.' : 'Nothing out of line in the numbers Mandate reads every day.') : t;
   });
 
   /* timeline */
   const longNext = $derived(RS.view.next_check_at ?? null);
   const coming = $derived(
-    ([[longNext && longer.length ? longNext : null, 'The longer view’s conditions are checked', ''], [read.next_refresh_at, 'The facts are read again and the daily conditions checked', ''], [call?.due_at ?? null, 'The call is marked right or wrong', 'It goes on the Record either way.']] as [string | null, string, string][])
+    ([[longNext && longer.length ? longNext : null, 'The longer view’s conditions are checked', ''], [read.next_refresh_at, factsDue && checkedDaily ? 'The facts are read again and the daily conditions checked' : factsDue ? 'The facts are read again' : 'The daily conditions are checked', ''], [call?.due_at ?? null, 'The call is marked right or wrong', 'It goes on the Record either way.']] as [string | null, string, string][])
       .filter((x): x is [string, string, string] => !!x[0] && Date.parse(x[0]) > Date.now())
       .sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]))
   );
@@ -197,7 +212,7 @@
     const now = was ? c.value_when_written : c.now, shown = was ? c.value_when_written_display : c.now_display;
     if (c.kind === 'news' || c.limit == null || now == null || !c.limit_display) return null;
     const below = c.direction !== 'below';
-    return { ...gaugeOf(c.limit, now, below), limTxt: `breaks ${below ? 'below' : 'above'} ${minus(c.limit_display)}`, nowTxt: was ? `${minus(shown)} when written` : `now ${minus(shown)}`, was };
+    return { ...gaugeOf(c.limit, now, below), limTxt: `breaks ${below ? 'below' : 'above'} ${minus(c.limit_display)}`, nowTxt: was ? `${minus(shown)} when written` : !checkedDaily && c.checked_at ? `${minus(shown)} on ${dd(c.checked_at)}` : `now ${minus(shown)}`, was };
   }
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
@@ -317,7 +332,7 @@
   <header class="chead">
     <div><div class="who"><span class="coin" aria-hidden="true">{#if safeUrl(read.coin.image) && !noImg}<img src={safeUrl(read.coin.image)} alt="" onerror={() => (noImg = true)} />{:else}{sym.slice(0, 4)}{/if}</span><div>
       <h1>{name}<small>{sym}</small></h1>
-      <p class="byline"><span>{bylineWords(read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
+      <p class="byline"><span>{bylineWords(read.built_at, read.next_refresh_at) || 'Research'}</span>{#if factsOld}<span>Facts last read {ddt(factsAt)}</span>{/if}<span>The same for everyone who opens {sym}</span></p>
     </div></div></div>
     <div class="acts"><a class="btn sm" href="#yours"><Icon name="wallet" />Yours</a></div>
   </header>
@@ -325,8 +340,8 @@
   <section class="dash" aria-label="{sym} at a glance" bind:this={dashEl}>
     {#if nAll}
       <div class="tile t-verdict" style={stamp === 'close' ? 'background:var(--amber-wash)' : stamp === 'broken' ? 'background:var(--red-wash)' : ''}>
-        <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>
-        <p class="big">{verdictHead}</p><p class="sub" style="max-width:24ch">{verdictMore ? `${verdictMore} ` : ''}{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
+        <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}{stampDate}</span></p>
+        <p class="big">{verdictHead}</p><p class="sub" style="max-width:24ch">{verdictMore ? `${verdictMore} ` : ''}{checkedDaily ? `${daily.length} checked every day` : lastDaily ? `${daily.length} last checked ${dd(lastDaily)}` : `${daily.length} not checked yet`}{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
         <a class="go" href="#conditions">See each condition</a><span class="art" aria-hidden="true">{@html ART.verdict(stamp === 'holds')}</span>
       </div>
     {/if}
@@ -337,7 +352,7 @@
       </div>
     {/if}
     {#if price != null}
-      <div class="tile t-price"><span class="lab">Price</span><p class="num">{usd(price)}<span class="vh"> US dollars</span></p>
+      <div class="tile t-price"><span class="lab">Price{priceOld ? `, read ${dd(PR.at)}` : ''}</span><p class="num">{usd(price)}<span class="vh"> US dollars</span></p>
         {#if PR.series['30d']?.length > 1}<div style="margin-top:6px">{@html spark(PR.series['30d'].map((p) => p.v), 300, 44)}</div>{/if}
         <div class="moves">{#each ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null) as k (k)}<div class={tone(ch[k] as number)}>{PERIOD[k]}<b>{sign(ch[k] as number)}</b></div>{/each}</div>
         {#if PR.vs_sol_pct?.['7d'] != null && PR.vs_sol_pct?.['30d'] != null && sym !== 'SOL'}<p class="sub">Against SOL: {sign(PR.vs_sol_pct['7d'])} over 7 days, {sign(PR.vs_sol_pct['30d'])} over 30 days.</p>{/if}
@@ -384,7 +399,7 @@
   <div class="credits"><Credit kind="price" /><Credit kind="onchain" /></div>
 
   <div class="strip" class:on={stripOn} aria-hidden={!stripOn}>
-    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {tone(ch['24h'])}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{stage === 'marked' && call.result ? `Call m${markedHead(call.result).slice(1)}` : stage === 'due' ? `The call's week ended on ${dd(call.due_at)}` : `${call.said_words}, ${call.confidence}% sure`}</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
+    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if priceOld}<span class="muted">read {dd(PR.at)}</span>{:else if ch['24h'] != null}<span class="num {tone(ch['24h'])}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}{stampDate}</span>{/if}{#if call}<span class="muted">{stage === 'marked' && call.result ? `Call m${markedHead(call.result).slice(1)}` : stage === 'due' ? `The call's week ended on ${dd(call.due_at)}` : `${call.said_words}, ${call.confidence}% sure`}</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
     <span class="meter" style="width:{(readPct * 100).toFixed(1)}%"></span>
   </div>
 
@@ -467,7 +482,7 @@
             {#if call && over}<p class="say">{saidPast(call.said_words).replace(/^Needed/, `${sym} needed`)}. The call stays on the Record.{stillChecked && nAll ? ' Mandate still checks each condition every day until a new call is written.' : ''}</p>
             {:else if call?.due_at}<p class="say">The call is marked right or wrong on {dd(call.due_at)} and stays on the Record either way. Until then Mandate checks each condition and tells you when one is close or broken.</p>{/if}
             {#if writingNew}<p class="say" role="status"><b>Mandate is writing a new note on {sym}.</b> {writingSlow ? 'This is taking longer than usual. The new note appears here when it is ready.' : 'It takes about a minute. The new note appears here when it is ready.'}</p>{/if}
-            {#if nAll}<p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>{/if}
+            {#if nAll}<p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}{stampDate}</span></p>{/if}
           </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('unknown')}<span><i style="background:transparent;border:1.5px solid var(--o-r)"></i>Could not tell</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
           {#if call}
             <div class="grid2">
@@ -476,10 +491,11 @@
             </div><Credit kind="price" />
           {/if}
           {#if daily.length}
-            <h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
+            {#if checkedDaily}<h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
+            {:else}<h3 class="sub3" style="margin-top:28px">{lastDaily ? `Last checked ${ddt(lastDaily)}` : 'Not checked yet'}</h3><p class="note">{WHY_DAILY}</p>{/if}
             {#each daily as c (c.id)}
               {@const g = gaugeFor(c)}{@const dst = !c.checked_at && !c.readings.length && c.status !== 'broken' && c.status !== 'close' ? 'wait' : c.status}
-              <div class="cond"><div><p class="w" class:must={c.weight === 'must_hold'}>{WT[c.weight]?.[0] ?? 'Checked every day'}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{tidy(c.why)}</p>{/if}</div>
+              <div class="cond"><div><p class="w" class:must={c.weight === 'must_hold'}>{WT[c.weight]?.[0] ?? (checkedDaily ? 'Checked every day' : 'Daily condition')}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{tidy(c.why)}</p>{/if}</div>
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
                 <div class="state"><b class:wait={dst !== 'holds'} style={dst === 'broken' ? 'color:var(--red)' : dst === 'close' ? 'color:var(--amber)' : ''}><Icon name={dst === 'broken' ? 'cross' : dst === 'close' ? 'warn' : dst === 'unknown' ? 'dash' : dst === 'wait' ? 'clock' : 'check'} />{dst === 'broken' ? 'Broken' : dst === 'close' ? 'Close' : dst === 'unknown' ? 'Could not check' : dst === 'wait' ? 'First check to come' : 'Holds'}</b>
                   <div class="days" aria-label="{Math.min(7, c.readings.length)} daily checks so far">{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<i class:ok={i < Math.min(7, c.readings.length)}></i>{/each}</div>
@@ -488,7 +504,7 @@
             {/each}
           {/if}
           {#if longer.length}
-            <h3 class="sub3" style="margin-top:28px">On the longer view, checked every night</h3>
+            <h3 class="sub3" style="margin-top:28px">{nightly ? 'On the longer view, checked every night' : lastLong ? `On the longer view, last checked ${ddt(lastLong)}` : 'On the longer view'}</h3>{#if !nightly}<p class="note">Mandate checks the longer view every night while someone has {sym} in a wallet or on a list.</p>{/if}
             {#each longer as c (c.id)}
               {@const g = gaugeFor(c)}{@const st = !c.checked_at && c.status !== 'broken' && c.status !== 'close' ? 'wait' : c.status}
               <div class="cond"><div><p class="w {WT[c.weight]?.[1] ?? ''}">{WT[c.weight]?.[0] ?? ''}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{noStance(c.why)}</p>{/if}</div>
