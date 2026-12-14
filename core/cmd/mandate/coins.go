@@ -73,6 +73,17 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	// wallet in view's (?wallet=) holdings and list
 	dk.Mine = func(r *http.Request) []string { return mineOf(r.Context(), pool, srv, r) }
 	dk.Stopped = ns.DB.Stopped
+	// a coin someone opens after its call's week has ended gets its next
+	// note, inside the notes' limits (notes/renew.go)
+	dk.Renew = func(ctx context.Context, mint string) bool {
+		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+		defer cancel()
+		id, err := ns.Renew(rctx, mint)
+		if err != nil {
+			log.Printf("notes: new note on %s after its week: %s", notes.ShortAddress(mint), clients.RedactText(err.Error()))
+		}
+		return id > 0
+	}
 	if rs := useResearch(pool); rs != nil {
 		// a coin goes to the research engine with its ticker, name and
 		// CoinGecko id, so its research page can name it

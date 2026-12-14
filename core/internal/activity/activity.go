@@ -257,8 +257,10 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 		var quiet []string
 		if gradedAt != nil {
 			quiet = append(quiet, "Checked on "+gradedAt.UTC().Format("2 January"))
+		} else if due := notes.GradedOn(written); due.After(f.now()) {
+			quiet = append(quiet, "To be checked on "+due.Format("2 January"))
 		} else {
-			quiet = append(quiet, "To be checked on "+notes.GradedOn(written).Format("2 January"))
+			quiet = append(quiet, "The week ended on "+due.Format("2 January")+". It is marked as soon as the closing prices are in.")
 		}
 		s.Quiet = strings.Join(quiet, " · ")
 		out = append(out, s)

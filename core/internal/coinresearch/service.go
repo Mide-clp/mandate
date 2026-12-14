@@ -285,11 +285,17 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 	th.Claim = n.Headline
 	if th.Claim == "" && n.Call != nil && n.Call.SaidWords != "" {
 		// a note with no headline: the call itself, as a sentence
-		until := ""
+		// "Mandate expects JUP to end the week to 13 Dec within 5% of SOL's
+		// move, up or down."; "expected" once the week is over
+		until, expects := "", "expects"
 		if n.Call.DueAt != nil {
-			until = " by " + day(*n.Call.DueAt)
+			until = " to " + day(*n.Call.DueAt)
+			if !n.Call.DueAt.After(now) {
+				expects = "expected"
+			}
 		}
-		th.Claim = fmt.Sprintf("Mandate expects %s to finish%s %s.", sym, until, lowerFirst(trimDot(n.Call.SaidWords)))
+		rest := strings.TrimPrefix(lowerFirst(trimDot(n.Call.SaidWords)), "ends the week ")
+		th.Claim = fmt.Sprintf("Mandate %s %s to end the week%s %s.", expects, sym, until, rest)
 	}
 	th.WrittenAt = n.WrittenAt
 	v := n.Version
@@ -611,6 +617,13 @@ func (s *Service) history(o *Out, c *desk.Coin, row Row, sym string, now time.Ti
 			text = strings.TrimRight(text, ".") + ": " + lowerFirst(trimDot(v.SaidWords)) + "."
 		}
 		rec.History = append(rec.History, HistoryRow{*v.WrittenAt, text})
+		if v.Result != nil {
+			mark := "wrong"
+			if v.Result.Right {
+				mark = "right"
+			}
+			rec.History = append(rec.History, HistoryRow{v.Result.At, fmt.Sprintf("The call of %s was marked %s: %s.", day(*v.WrittenAt), mark, trimDot(v.Result.Words))})
+		}
 		if v.Current && v.Result == nil {
 			continue
 		}

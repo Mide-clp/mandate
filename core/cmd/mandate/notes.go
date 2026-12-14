@@ -41,7 +41,11 @@ import (
 //	MANDATE_NOTES_WALLETS_PER_DAY  signed-in owners' wallets passed a day at most (10; 0 passes none)
 //
 // Notes are started only on coins a person brought: by a person on a coin
-// page, and by the owner_notes loop, every
+// page; by the renew_notes loop, every 15 minutes (notes.RenewEvery): a new
+// note on each coin still kept (held in a wallet or vault read in the last
+// 7 days, or on someone's list) whose latest call has ended, one a coin a
+// day (internal/notes renew.go), and the same when someone opens such a
+// coin; and by the owner_notes loop, every
 // 15 minutes (notes.OwnerEvery): a note on each judged holding of a wallet
 // whose owner opened its Holdings signed in with it in the last 7 days,
 // each wallet once a day, at most MANDATE_NOTES_WALLETS_PER_DAY wallets a
@@ -189,7 +193,8 @@ func sendBreaks(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service) {
 	}
 }
 
-// notesLoops starts the daily check, the owners' notes, the retries and the grading.
+// notesLoops starts the daily check, the owners' notes, the new notes after
+// a call's week, the retries and the grading.
 func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) {
 	loops.Go(ctx, "daily", func(ctx context.Context) {
 		for {
@@ -242,6 +247,27 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc
 			case <-ctx.Done():
 				return
 			case <-time.After(notes.OwnerEvery):
+			}
+		}
+	})
+	// a new note on each kept coin whose call has ended (notes.RenewKept):
+	// every RenewEvery, inside the notes' limits
+	loops.Go(ctx, "renew_notes", func(ctx context.Context) {
+		for {
+			_ = loops.Run(ctx, pool, "renew_notes", time.Now, func() error {
+				rctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+				defer cancel()
+				if n, err := svc.RenewKept(rctx); err != nil {
+					log.Printf("notes: ended calls: %s", clients.RedactText(err.Error()))
+				} else if n > 0 {
+					log.Printf("notes: ended calls: %d new notes started", n)
+				}
+				return nil
+			})
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(notes.RenewEvery):
 			}
 		}
 	})

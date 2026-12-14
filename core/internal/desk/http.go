@@ -216,6 +216,16 @@ func problem(w http.ResponseWriter, code int, kind, sentence string) {
 	writeJSON(w, code, map[string]string{"error": kind, "sentence": sentence})
 }
 
+// CallEnded says whether the coin's latest call is over: it has its result,
+// or its 7 days have passed.
+func CallEnded(c Coin, now time.Time) bool {
+	if c.State != StateReady || c.Note == nil || c.Note.Call == nil {
+		return false
+	}
+	k := c.Note.Call
+	return k.Result != nil || (k.DueAt != nil && !k.DueAt.After(now))
+}
+
 // Handler serves, public and read-only:
 //
 //	GET /api/coin/{q}   one coin's desk, for a ticker or a mint
@@ -230,6 +240,11 @@ func (s *Service) Handler() http.Handler {
 			return
 		}
 		c, err := s.Coin(r.Context(), q)
+		// the coin is in use: once its call has ended, its next note starts
+		// (inside the notes' limits), and the page says it is being written
+		if err == nil && s.Renew != nil && CallEnded(c, s.now()) && c.WritingSince == nil && s.Renew(r.Context(), c.Mint) {
+			c, err = s.Coin(r.Context(), q)
+		}
 		if errors.Is(err, ErrSource) {
 			problem(w, http.StatusBadGateway, "source", "Mandate has no prices for this coin just now. Try again in a minute.")
 			return

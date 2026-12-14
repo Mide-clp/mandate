@@ -342,6 +342,10 @@ type Service struct {
 	// Stopped says whether the coin's last try at a note ended with no note
 	// (nil: never).
 	Stopped func(ctx context.Context, mint string) bool
+	// Renew starts the coin's next note once its call has ended, inside the
+	// notes' limits, and says whether one was started (notes.Service.Renew).
+	// Nil: opening a coin starts nothing.
+	Renew func(ctx context.Context, mint string) bool
 	// PriceNow reads a coin's price when it has no note, with the time it
 	// was read (nil: no price).
 	PriceNow func(ctx context.Context, mint string) (float64, time.Time, bool)
@@ -465,6 +469,10 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	}
 
 	out.State = StateReady
+	// a new note being written while the latest one still shows
+	if base.Writing {
+		out.WritingSince = base.WritingSince
+	}
 	n := base.Note
 	if base.Since != nil && n.WrittenAt != nil {
 		d := int(s.now().Sub(*n.WrittenAt).Hours() / 24)

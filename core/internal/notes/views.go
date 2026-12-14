@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/reading"
 )
@@ -59,6 +60,16 @@ type CallOut struct {
 	BenchUSD      *float64 `json:"benchmark_price_usd"`
 	TokenFact     *int64   `json:"token_price_fact_id"`
 	BenchFact     *int64   `json:"benchmark_price_fact_id"`
+	// DueAt is when the call's week ends; Marked is its result once it is
+	// in (nil before).
+	DueAt  *time.Time `json:"due_at"`
+	Marked *Marked    `json:"marked"`
+}
+
+// Marked is a call's 7-day result, in short.
+type Marked struct {
+	Right bool      `json:"right"`
+	At    time.Time `json:"at"`
 }
 
 // NoteOut is one written note.
@@ -140,6 +151,17 @@ func (s *Service) noteOut(ctx context.Context, n Note) (*NoteOut, error) {
 		// the page's words are written now; the stored call is never changed
 		if n.WrittenAt != nil && call.Said != "" {
 			out.Call.GradeSentence = GradeSentence(call.Said, call.Benchmark, *n.WrittenAt)
+		}
+		if n.WrittenAt != nil {
+			due := GradedOn(*n.WrittenAt)
+			out.Call.DueAt = &due
+		}
+		var m Marked
+		if err := s.DB.Pool.QueryRow(ctx, `select is_right, graded_at from mandate.analyst_grade where note_id = $1`, n.ID).Scan(&m.Right, &m.At); err == nil {
+			m.At = m.At.UTC()
+			out.Call.Marked = &m
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
 		}
 	}
 	for _, c := range conds {
